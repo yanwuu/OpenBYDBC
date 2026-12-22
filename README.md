@@ -21,7 +21,7 @@
 ### 1. 横向控制逻辑（按平台分 3 类）
 | 平台 | 控制模式 | 核心控车逻辑 | 适用车型方向 |
 | :--- | :--- | :--- | :--- |
-| **A 平台（秦系）** | 力矩控制（Driver Limited） | 发送 `0xEB` 力矩指令（上限 `±1000`），通过 Panda `fwd_transform` 在总线 2→0 转发时覆写载荷、保留原车计数器并重算 Checksum；同步用 `0x316` 控制仪表 LKA 状态 | 秦 PLUS DM-i 21 |
+| **A 平台（秦系）** | 力矩控制（Driver Limited） | 发送 `0xEB` 力矩指令（上限 `±1000`），通过 Panda `fwd_transform` 在总线 2→0 转发时覆写载荷、保留原车计数器并重算 Checksum；同步用 `0x316` 控制仪表 LKA 状态 | 秦 PLUS DM-i 21、驱逐舰 05（已试车） |
 | **B 平台（汉/唐/宋/元）** | 力矩控制（Motor Limited） | 拦截原车 MPC 的 `0x316` 并由 OP 重发力矩指令（上限 `±300`）；同时向 MPC 回传伪造的 `0x318` 防止触发 EPS/MPC 故障码（DTC），保留原车 AEB | 汉 DM/EV、唐 DM/DM-i/DM-p、宋 PLUS/PRO DM-i、元 PLUS EV |
 | **C 平台（海豹/新一代 e3.0）** | 转角控制（Angle Control） | 拦截原车 `0x1E2` 并由 OP 下发目标方向盘转角（`0.1 deg/bit` + 按车速分段角速率限幅）；同时向 MPC 回传伪造的 `0x1FC` 防 DTC | 海豹 23 / 06 DM-i、秦 L DM-i、护卫舰 07 DM-i、腾势 D9 |
 
@@ -98,7 +98,7 @@
 
 | 平台 | 车型标识 (`CAR`) | 协议与 DBC | 控制上限 / 转发方式 | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| A | `BYD_QIN_PLUS_DMI_21` | `0xEA/0xEB` (`byd_qzj05.dbc`) | 力矩 `±1000` / `fwd_transform` | 实测基线 |
+| A | `BYD_QIN_PLUS_DMI_21`（含驱逐舰 05 同平台） | `0xEA/0xEB` (`byd_qzj05.dbc`) | 力矩 `±1000` / `fwd_transform` | 已实车测试（基线） |
 | B | `BYD_HAN_DM_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (73) |
 | B | `BYD_HAN_EV_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (128) |
 | B | `BYD_TANG_DM` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (192) |
@@ -116,7 +116,7 @@
 | C | `BYD_TENGSHI_D9_22` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (96) |
 | C | `BYD_TENGSHI_D9_24` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (92) |
 
-> 注：表格中“独立指纹 (N)”的 N 为该车型去重后 CAN 指纹包含的报文 ID 数量；目前仅 A 平台 `BYD_QIN_PLUS_DMI_21` 为实车基线状态，其余 16 款均为离线仿真校验、待封闭场地实车回归。
+> 注：表格中“独立指纹 (N)”的 N 为该车型去重后 CAN 指纹包含的报文 ID 数量；目前 A 平台（`BYD_QIN_PLUS_DMI_21` 及同源驱逐舰 05）已实车测试并作为基线，其余 16 款 B/C 平台均为离线仿真校验、待封闭场地实车回归。
 - `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份雷达 DBC（`byd_tangdm_radar.dbc`）及模块化生成器 `opendbc/dbc/generator/byd/`
 - `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`：Panda 安全层与真实 C 编译单元测试
 - `tests/` & `.github/workflows/ci.yml`：9 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
