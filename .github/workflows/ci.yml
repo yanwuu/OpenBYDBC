@@ -35,5 +35,7 @@ jobs:
         run: python3 tests/test_cross_verify.py
       - name: A/B/C end-to-end closed-loop simulation (bydcan.py <-> compiled byd.h)
         run: python3 tests/test_e2e_closed_loop.py
-      - name: Verify modular DBC generator reproducibility
+      - name: A/B/C CarState & CarController state-machine unit tests
+        run: python3 tests/test_controller_state_machine.py
+      - name: Verify modular DBC generator reproducibility (byd_generic_pt & byd_qzj05)
         run: python3 opendbc/dbc/generator/byd/generate.py --check

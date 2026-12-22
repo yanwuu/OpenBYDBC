@@ -1,0 +1,108 @@
+BO_ 234 STEERING_TORQUE: 8 XXX
+ SG_ LKAS_PREPARE : 0|1@0+ (1,0) [0|1] "" XXX
+ SG_ LKAS_ACTIVE : 1|1@0+ (1,0) [0|1] "" XXX
+ SG_ TORQUE_FAILED : 4|1@1+ (1,0) [0|1] "" XXX
+ SG_ DRIVER_TORQUE : 8|12@1- (1,0) [0|4095] "" XXX
+ SG_ OUTPUT_TORQUE : 24|12@1+ (1,-2000) [0|4095] "" XXX
+ SG_ WAIT_INIT : 36|1@1+ (1,0) [0|1] "" XXX
+ SG_ COUNTER : 55|4@0+ (1,0) [0|15] "" XXX
+ SG_ CHECKSUM : 63|8@0+ (1,0) [0|255] "" XXX
+
+BO_ 235 STEERING_MODULE_LKAS: 8 XXX
+ SG_ STEER_TORQUE_OUTPUT : 0|7@1+ (1,0) [0|255] "" XXX
+ SG_ STEER_ANGLE : 8|12@1- (1,0) [-2048|2047] "" XXX
+ SG_ STEER_REQ : 20|1@0+ (1,0) [0|1] "" XXX
+ SG_ STEER_REQ_ACTIVE_LOW : 21|1@0+ (1,0) [0|1] "" XXX
+ SG_ SET_ME_1 : 23|1@0+ (1,0) [0|1] "" XXX
+ SG_ SET_ME_FF_1 : 31|8@0+ (1,0) [0|255] "" XXX
+ SG_ SET_ME_FF_2 : 39|8@0+ (1,0) [0|255] "" XXX
+ SG_ SET_ME_FF_3 : 47|8@0+ (1,0) [0|255] "" XXX
+ SG_ SET_ME_F : 51|4@0+ (1,0) [0|15] "" XXX
+ SG_ COUNTER : 55|4@0+ (1,0) [0|15] "" XXX
+ SG_ CHECKSUM : 63|8@0+ (1,0) [0|255] "" XXX
+
+BO_ 790 LKAS_HUD_ADAS: 8 XXX
+ SG_ HMA : 4|5@0+ (1,0) [0|31] "" XXX
+ SG_ STEER_ACTIVE_1_1 : 5|1@0+ (1,0) [0|1] "" XXX
+ SG_ LSS_STATE : 7|2@0+ (1,0) [0|3] "" XXX
+ SG_ LKAS_X02_1 : 8|2@1+ (1,0) [0|3] "" XXX
+ SG_ HAND_WARNING : 10|1@0+ (1,0) [0|1] "" XXX
+ SG_ LKAS_X05_1 : 11|5@1+ (1,0) [0|31] "" XXX
+ SG_ LKAS_X08_1 : 23|8@0+ (1,0) [0|255] "" XXX
+ SG_ LKAS_X08_2 : 31|8@0+ (1,0) [0|255] "" XXX
+ SG_ LKAS_X02_2 : 32|2@1+ (1,0) [0|3] "" XXX
+ SG_ LANE_RL_LSB : 34|1@1+ (1,0) [0|1] "" XXX
+ SG_ STEER_ACTIVE_1_3 : 35|1@0+ (1,0) [0|1] "" XXX
+ SG_ STEER_ACTIVE_ACTIVE_LOW : 36|1@0+ (1,0) [0|1] "" XXX
+ SG_ STEER_ACTIVE_1_2 : 37|1@0+ (1,0) [0|1] "" XXX
+ SG_ LKAS_X02_3 : 39|2@0+ (1,0) [0|1] "" XXX
+ SG_ LKAS_X08_3 : 47|8@0+ (1,0) [0|255] "" XXX
+ SG_ LKAS_X04_1 : 48|4@1+ (1,0) [0|15] "" XXX
+ SG_ COUNTER : 55|4@0+ (1,0) [0|15] "" XXX
+ SG_ CHECKSUM : 63|8@0+ (1,0) [0|255] "" XXX
+
+BO_ 813 ACC_HUD_ADAS: 8 XXX
+ SG_ SET_SPEED : 0|9@1+ (0.5,0) [0|255.5] "km/h" XXX
+ SG_ HAS_LEAD : 9|1@1+ (1,0) [0|1] "" XXX
+ SG_ SET_DISTANCE : 10|3@1+ (1,0) [0|7] "" XXX
+ SG_ LEAD_DISTANCE : 13|3@1+ (1,0) [0|7] "" XXX
+ SG_ AEB : 16|1@1+ (1,0) [0|1] "" XXX
+ SG_ FCW : 17|1@1+ (1,0) [0|1] "" XXX
+ SG_ SET_ME_1 : 18|1@1+ (1,0) [0|1] "" XXX
+ SG_ ACC_ON2 : 19|1@0+ (1,0) [0|1] "" XXX
+ SG_ ACC_CONTROLLABLE_AND_ON : 20|1@1+ (1,0) [0|1] "" XXX
+ SG_ OVERRIDE : 21|1@1+ (1,0) [0|1] "" XXX
+ SG_ ACC_ON1 : 22|1@0+ (1,0) [0|1] "" XXX
+ SG_ TOO_CLOSE : 23|1@0+ (1,0) [0|1] "" XXX
+ SG_ SET_ME_1_1 : 24|3@1+ (1,0) [0|1] "" XXX
+ SG_ NOTIFY : 27|5@1+ (1,0) [0|127] "" XXX
+ SG_ ERROR : 32|4@1+ (1,0) [0|15] "" XXX
+ SG_ SET_ME_XFF : 36|8@1+ (1,0) [0|4095] "" XXX
+ SG_ CRUISE_STATE : 44|4@1+ (1,0) [0|15] "" XXX
+ SG_ COUNTER : 48|4@1+ (1,0) [0|15] "" XXX
+ SG_ SET_ME_XF : 55|4@0+ (1,0) [0|15] "" XXX
+ SG_ CHECKSUM : 56|8@1+ (1,0) [0|255] "" XXX
+
+BO_ 814 ACC_CMD: 8 XXX
+ SG_ ACCEL_CMD : 0|8@1+ (0.05,-5) [-5|7.75] "m/s^2" XXX
+ SG_ ComfortBandUpper : 8|8@1+ (0.05,-5) [0|1.26] "m/s^2" XXX
+ SG_ ComfortBandLower : 16|8@1+ (0.05,-5) [0|1.26] "m/s^2" XXX
+ SG_ JerkUpperLimit : 24|7@1+ (0.2,0) [0|12.7] "m/s^3" XXX
+ SG_ SET_ME_1 : 31|1@0+ (1,0) [0|3] "" XXX
+ SG_ JerkLowerLimit : 32|7@1+ (0.2,-16) [-16|9.4] "m/s^3" XXX
+ SG_ STANDSTILL_RESUME : 39|1@0+ (1,0) [0|1] "" XXX
+ SG_ STANDSTILL_STATE : 40|1@0+ (1,0) [0|1] "" XXX
+ SG_ BRAKE_BEHAVIOR : 41|2@1+ (1,0) [0|3] "" XXX
+ SG_ ACC_REQ_NOT_STANDSTILL : 43|1@1+ (1,0) [0|1] "" XXX
+ SG_ ACC_CONTROLLABLE_AND_ON : 44|1@0+ (1,0) [0|1] "" XXX
+ SG_ ACC_OVERRIDE_OR_STANDSTILL : 45|1@0+ (1,0) [0|1] "" XXX
+ SG_ ESP_BEHAVIOR : 46|2@1+ (1,0) [0|3] "" XXX
+ SG_ COUNTER : 48|4@1+ (1,0) [0|15] "" XXX
+ SG_ SET_ME_XF : 55|4@0+ (1,0) [0|15] "" XXX
+ SG_ CHECKSUM : 56|8@1+ (1,0) [0|255] "" XXX
+
+BO_ 815 ACC_AEB: 8 XXX
+ SG_ PAYLOAD : 0|48@1+ (1,0) [0|4.5035996273705e+15] "" XXX
+ SG_ COUNTER : 48|4@1+ (1,0) [0|15] "" XXX
+ SG_ SETME_0xF : 55|4@0+ (1,0) [0|15] "" XXX
+ SG_ CHECKSUM : 56|8@1+ (1,0) [0|255] "" XXX
+
+CM_ SG_ 234 DRIVER_TORQUE "驾驶员施加的手力矩反馈 (counts)";
+CM_ SG_ 234 OUTPUT_TORQUE "EPS电机实际输出助力扭矩 (counts)";
+CM_ SG_ 235 STEER_ANGLE "LKAS转向力矩请求值 (counts, 编码量程 -2048 ~ 2047, 推荐实车工作区间 -800 ~ 800, Panda安全上限 ±1000)";
+CM_ SG_ 790 HMA "原厂智能远光灯状态与请求 (SA6: HMA_Stats_S_316 / HMA_High_Beam_Request_S_316)";
+CM_ SG_ 790 LKAS_X02_1 "左侧车道线追踪状态 (SA6: Left_Line_Tracking_Status_S)";
+CM_ SG_ 790 LKAS_X02_2 "右侧车道线追踪状态 (SA6: Right_Line_Tracking_Stats_S)";
+CM_ SG_ 790 LKAS_X08_3 "道路交通标志限速 TSR (SA6: RSF_Output_Speed_Limit_S)";
+CM_ SG_ 790 LSS_STATE "车道辅助模式状态 (SA6: Lane_Assistant_Mode_Status_S)";
+CM_ SG_ 790 HAND_WARNING "脫手/接管报警 (SA6: ADC_Take_Over_Req1_S)";
+CM_ SG_ 790 LKAS_X05_1 "相机遮挡与过温指示 (SA6: LDP_LDW_Camera_Blocked_S / Over_Temperature)";
+CM_ SG_ 814 ACCEL_CMD "纵向请求加速度 (SA6: ACC_Axv_Cv_Aim_S_32E, scale 0.05, offset -7.0)";
+CM_ SG_ 814 STANDSTILL_RESUME "原厂自动起步请求信号 (SA6: ACC_Drive_Off_Req_S_32E, Bit 39)";
+CM_ SG_ 814 STANDSTILL_STATE "原厂减速刹停请求信号 (SA6: ACC_DecTo_Stop_Req_S_32E, Bit 40)";
+CM_ SG_ 814 BRAKE_BEHAVIOR "最小制动与刹车优先 (SA6: ACC_Minimum_Braking_S_32E / Brake_Preferred_S_32E)";
+CM_ SG_ 814 ESP_BEHAVIOR "ESP VLC制动行为指令 (SA6: ESP_VLC_Shut_Down_Request_S_32E)";
+
+VAL_ 790 STEER_ACTIVE_ACTIVE_LOW 0 "功能关闭|激活" 1 "功能开启&未激活";
+VAL_ 790 STEER_ACTIVE_1_2 0 "OFF" 1 "ON";
+VAL_ 813 SET_DISTANCE 8 "4bar" 4 "3bar" 2 "2bar" 1 "1bar";
