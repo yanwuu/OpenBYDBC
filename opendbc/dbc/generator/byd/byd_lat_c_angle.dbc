@@ -1,0 +1,26 @@
+BO_ 482 ACC_MPC_STATE_SEAL: 8 XXX
+ SG_ MaxTorqueUpper : 0|10@1- (0.01,0) [0|5] "" XXX
+ SG_ MaxTorqueLower : 10|10@1- (0.01,0) [-5|0] "" XXX
+ SG_ LKAS_ReqPrepare : 20|1@0+ (1,0) [0|1] "" XXX
+ SG_ LKAS_Active : 21|1@0+ (1,0) [0|1] "" XXX
+ SG_ SETME1_0x1 : 22|2@1+ (1,0) [0|3] "" XXX
+ SG_ SteerAngleCmd : 24|16@1- (0.1,0) [-780|779.9] "Deg" XXX
+ SG_ SETME2 : 47|8@0+ (1,0) [0|255] "" XXX
+ SG_ SETME3 : 48|4@1+ (1,0) [0|15] "" XXX
+ SG_ Counter : 52|4@1+ (1,0) [0|15] "" XXX
+ SG_ CheckSum : 56|8@1+ (1,0) [0|255] "" XXX
+
+BO_ 508 ACC_EPS_STATE_SEAL: 8 XXX
+ SG_ EPS_State : 0|2@1+ (1,0) [0|3] "" XXX
+ SG_ TorqueFailed : 2|1@1+ (1,0) [0|1] "" XXX
+ SG_ SETME1_0x1 : 3|1@0+ (1,0) [0|1] "" XXX
+ SG_ SteerDriverTorque : 4|12@1- (1,0) [-2048|2047] "" XXX
+ SG_ SteerAngle : 16|16@1- (0.1,0) [-780|779.9] "Deg" XXX
+ SG_ MainTorque : 32|12@1- (1,0) [-2048|2047] "" XXX
+ SG_ SteerWarning : 44|1@0+ (1,0) [0|1] "" XXX
+ SG_ ReportHandsNotOnSteeringWheel : 45|1@1+ (1,0) [0|1] "" XXX
+ SG_ SteerError : 46|1@1+ (1,0) [0|1] "" XXX
+ SG_ SETME2 : 47|1@0+ (1,0) [0|1] "" XXX
+ SG_ DriverOverrideLevel : 48|4@1+ (1,0) [0|15] "" XXX
+ SG_ Counter : 52|4@1+ (1,0) [0|15] "" XXX
+ SG_ CheckSum : 56|8@1+ (1,0) [0|255] "" XXX

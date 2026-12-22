@@ -1,0 +1,46 @@
+BO_ 790 ACC_MPC_STATE: 8 XXX
+ SG_ AutoFullBeamState : 3|4@0+ (1,0) [0|1] "" XXX
+ SG_ LeftLaneState : 4|2@1+ (1,0) [0|3] "" XXX
+ SG_ LKAS_Config : 6|2@1+ (1,0) [0|3] "" XXX
+ SG_ SETME2_0x1 : 8|2@1+ (1,0) [0|3] "" XXX
+ SG_ ReqHandsOnSteeringWheel : 10|1@1+ (1,0) [0|1] "" XXX
+ SG_ MPC_State : 11|4@1+ (1,0) [0|1] "" XXX
+ SG_ AutoFullBeam_OnOff : 15|1@0+ (1,0) [0|1] "" XXX
+ SG_ LKAS_Output : 16|11@1- (1,0) [-1024|1023] "" XXX
+ SG_ LKAS_ReqPrepare : 27|1@1+ (1,0) [0|1] "" XXX
+ SG_ LKAS_Active : 28|1@1+ (1,0) [0|1] "" XXX
+ SG_ SETME3_0x0 : 29|1@0+ (1,0) [0|1] "" XXX
+ SG_ TrafficSignRecognition_OnOff : 30|1@0+ (1,0) [0|1] "" XXX
+ SG_ SETME4_0x0 : 31|1@0+ (1,0) [0|1] "" XXX
+ SG_ SETME5_0x1 : 32|2@1+ (1,0) [0|3] "" XXX
+ SG_ RightLaneState : 34|2@1+ (1,0) [0|3] "" XXX
+ SG_ LKAS_State : 36|4@1+ (1,0) [0|3] "" XXX
+ SG_ TrafficSignRecognition_Result : 40|8@1+ (5,-5) [-5|1270] "" XXX
+ SG_ LKAS_AlarmType : 49|2@0+ (1,0) [0|3] "" XXX
+ SG_ SETME7_0x3 : 51|2@0+ (1,0) [0|3] "" XXX
+ SG_ Counter : 52|4@1+ (1,0) [0|15] "" XXX
+ SG_ CheckSum : 56|8@1+ (1,0) [0|15] "" XXX
+
+BO_ 792 ACC_EPS_STATE: 8 XXX
+ SG_ LKAS_Prepared : 0|1@1+ (1,0) [0|1] "" XXX
+ SG_ CruiseActivated : 1|1@1+ (1,0) [0|1] "" XXX
+ SG_ TorqueFailed : 2|1@1+ (1,0) [0|1] "" XXX
+ SG_ SETME1_0x1 : 3|1@1+ (1,0) [0|1] "" XXX
+ SG_ SteerWarning : 4|1@1+ (1,0) [0|1] "" XXX
+ SG_ SteerErrorCode : 5|3@1+ (1,0) [0|1] "" XXX
+ SG_ MainTorque : 8|12@1- (1,0) [-2048|2047] "" XXX
+ SG_ SETME3_0x1 : 20|1@1+ (1,0) [0|1] "" XXX
+ SG_ ReportHandsNotOnSteeringWheel : 21|1@1+ (1,0) [0|1] "" XXX
+ SG_ SETME4_0x3 : 22|2@1+ (1,0) [0|3] "" XXX
+ SG_ SteerDriverTorque : 24|12@1- (1,0) [-2048|2047] "" XXX
+ SG_ SETME5_0xFF : 36|4@1+ (1,0) [0|15] "" XXX
+ SG_ SETME6_0xFFF : 40|12@1+ (1,0) [0|4095] "" XXX
+ SG_ Counter : 52|4@1+ (1,0) [0|15] "" XXX
+ SG_ CheckSum : 56|8@1+ (1,0) [0|255] "" XXX
+
+VAL_ 790 AutoFullBeamState 11 "AutoFullBeamActive" 2 "AutoFullBeamInactive" ;
+VAL_ 790 LeftLaneState 0 "GRAY" 1 "GREEN" 2 "YELLOW" 3 "RED" ;
+VAL_ 790 LKAS_Config 3 "ALARM_AND_LKA" 2 "LKA" 1 "ALARM" 0 "DISABLE" ;
+VAL_ 790 RightLaneState 0 "GRAY" 1 "GREEN" 2 "YELLOW" 3 "RED" ;
+VAL_ 790 LKAS_AlarmType 0 "VIBRATION" 1 "AUDIO" 2 "AUDIO_AND_VIBRATION" ;
+VAL_ 792 LKAS_Prepared 0 "NotReady" 1 "Ready" ;

@@ -1,0 +1,39 @@
+name: OpenBYDBC Gate Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install numpy for e2e closed-loop simulation
+        run: pip install numpy
+      - name: Compile Python sources
+        run: python3 -m py_compile opendbc/car/byd/*.py
+      - name: Qin baseline regression check
+        run: python3 tests/test_qin_regression.py
+      - name: DBC signal coverage check
+        run: python3 tests/test_dbc_signals.py
+      - name: Fingerprint dedup & collision check
+        run: python3 tests/test_fingerprints.py
+      - name: Panda safety (byd.h) static invariants
+        run: python3 opendbc/safety/tests/test_byd.py
+      - name: Compile & run Panda safety (byd.h) C unit tests
+        run: |
+          cc -Wall -Wextra -Werror -I. -Iopendbc/safety/tests/mock_include \
+            opendbc/safety/tests/test_byd_c_harness.c -o /tmp/test_byd_c_harness
+          /tmp/test_byd_c_harness
+      - name: 5-layer cross-verification & DBC structural integrity
+        run: python3 tests/test_cross_verify.py
+      - name: A/B/C end-to-end closed-loop simulation (bydcan.py <-> compiled byd.h)
+        run: python3 tests/test_e2e_closed_loop.py
+      - name: Verify modular DBC generator reproducibility
+        run: python3 opendbc/dbc/generator/byd/generate.py --check

@@ -1,0 +1,16 @@
+{
+  "baseline_tag": "v2026.12.21-qin-baseline",
+  "qin_dbc_sha256": "0927ab7925c5e00dc5a5101a2ab9627b84e48cee4a5d2effec6f2a6370f5e03e",
+  "qin_dbc_size": 9432,
+  "checksum_vectors": {
+    "zero_7bytes": 255,
+    "qin_idle_eb": 227,
+    "qin_316_idle": 209
+  },
+  "initial_file_sha256": {
+    "opendbc/car/byd/bydcan.py": "7865c6116f00487e6ccd48ef16af778d427f9f883f93460d241a936ddea79b19",
+    "opendbc/car/byd/carcontroller.py": "f55497c475538601ac2ede49ae79b0eaeacc6a3cc4e7993304ef9e7e9426bd7f",
+    "opendbc/car/byd/carstate.py": "432b29721fb09f1be4bc63624fae9f3cc561b577e351dc841b9049c9bbf621bf",
+    "opendbc/safety/modes/byd.h": "d73aa60366bc4b77017f2661b1c18a4d48517713bb03e36af1f0c7a24153f2f5"
+  }
+}
