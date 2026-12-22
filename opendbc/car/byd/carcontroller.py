@@ -37,16 +37,14 @@ EPS_KEEP_AWAKE = 1 if os.getenv("BYD_QIN_EPS_KEEP_AWAKE", "0") in ("1", "true", 
 QIN_LKAS_KEEP_SPEED = min(QIN_LKAS_KEEP_SPEED, max(0.3, QIN_LKAS_MIN_SPEED - 0.5))
 
 class CarController(CarControllerBase):
-  def __init__(self, dbc_names, CP, CP_SP):
-    super().__init__(dbc_names, CP, CP_SP)
+  def __init__(self, dbc_names, CP):
+    super().__init__(dbc_names, CP)
 
     self.packer = CANPacker(dbc_names[Bus.pt])
     self.qin_alt = CP.carFingerprint in PLATFORM_QIN_PLUS_DMI
     self.seal_angle = CP.carFingerprint in PLATFORM_SEAL_ANGLE
     self.apply_angle_last = 0.0
     self.read_only = os.getenv("BYD_READ_ONLY", "0") in ("1", "true", "True")
-    import openpilot.cereal.messaging as messaging
-    self.sm = messaging.SubMaster(['radarState', 'modelV2', 'longitudinalPlan'])
     self.frame = 0
     self.last_steer_frame = 0
     self.last_acc_frame = 0
@@ -92,11 +90,11 @@ class CarController(CarControllerBase):
     self.qin_moving_since_nanos = 0
     self.qin_awake_since_nanos = 0
 
-  def update(self, CC, CC_SP, CS, now_nanos):
+  def update(self, CC, CS, now_nanos):
     if self.qin_alt:
-      return self._update_qin(CC, CC_SP, CS, now_nanos)
+      return self._update_qin(CC, CS, now_nanos)
     if self.seal_angle:
-      return self._update_angle(CC, CC_SP, CS, now_nanos)
+      return self._update_angle(CC, CS, now_nanos)
 
     can_sends = []
 
@@ -183,11 +181,8 @@ class CarController(CarControllerBase):
                                               CS.mpc_laks_output, CS.mpc_laks_reqprepare, CS.esp_lkas_CruiseActivated,
                                               True, self.eps_fake318_counter))
 
-    # 纵向控制部分 - 信任MPC输出，只做安全限制
+    # 纵向控制部分 - 信任MPC输出，只做安全限制（纯 CAN 输入）
     if (self.frame + 1 - self.last_acc_frame) >= CarControllerParams.ACC_STEP:
-      # 更新雷达数据
-      self.sm.update(0)
-
       mpc_target_accel = CC.actuators.accel
 
       if CC.longActive:
@@ -195,25 +190,10 @@ class CarController(CarControllerBase):
         starting = CC.actuators.longControlState == LongCtrlState.starting
         running = CC.actuators.longControlState == LongCtrlState.pid
 
-        # 获取基本数据用于日志记录（不用于控制逻辑）
         lead_distance = getattr(CS, 'mrr_leading_dist', 199)
         v_ego = CS.out.vEgo
-
-        # 获取雷达融合数据用于日志
-        lead_speed = 0.0
         relative_speed = 0.0
-        fusion_distance = 199
-        data_source = "no_radar"
-
-        if hasattr(self, 'sm') and self.sm.alive['radarState']:
-            lead_one = self.sm['radarState'].leadOne
-            if lead_one.status:
-                lead_speed = lead_one.vLead if not math.isnan(lead_one.vLead) else 0.0
-                relative_speed = lead_one.vRel if not math.isnan(lead_one.vRel) else 0.0
-                fusion_distance = lead_one.dRel
-                data_source = "radar"
-            else:
-                data_source = "no_lead"
+        fusion_distance = lead_distance if 0 < lead_distance < 199 else 199
 
         # 车辆特定的安全限制和平滑处理
         # 信任MPC的计算，只对极端情况进行安全限制
@@ -302,7 +282,7 @@ class CarController(CarControllerBase):
     self.frame += 1
     return new_actuators, can_sends
 
-  def _update_angle(self, CC, CC_SP, CS, now_nanos):
+  def _update_angle(self, CC, CS, now_nanos):
     """Platform C (0x1E2 / 0x1FC) plaintext angle steering + clean pure-OP longitudinal."""
     can_sends = []
     actuators = CC.actuators
@@ -463,7 +443,7 @@ class CarController(CarControllerBase):
       self.qin_eps_active_frames >= QinControllerParams.EPS_ACTIVE_CONFIRM_FRAMES
     )
 
-  def _update_qin(self, CC, CC_SP, CS, now_nanos):
+  def _update_qin(self, CC, CS, now_nanos):
     """Qin PLUS DM-i path ported from the road-tested cpv8 v3.2 controller.
 
     Host 0xEB and 0x316 frames refresh Panda's shadow cache at 50 Hz. Panda
@@ -625,15 +605,10 @@ class CarController(CarControllerBase):
 
       _keep_awake = False
       if EPS_KEEP_AWAKE:
-        try:
-          _mads_on = bool(CC_SP.mads.enabled)
-        except (AttributeError, TypeError):
-          _mads_on = False
-        # 停车踩刹车会让 ACC 退出、latActive 也因停车为 false，所以不能要求它们为真。
-        # 只要用户开着横向(不再在 P 挡)且无故障，就持续发 active+0 让 EPS 别睡回去。
+        # Stock openpilot 1.0: use CC.enabled rather than SP MADS state.
         _parked_p = (CS.out.gearShifter == structs.CarState.GearShifter.park)
         _keep_awake = bool(
-          _mads_on and
+          bool(CC.enabled) and
           not _parked_p and
           not torque_allowed and
           not (CS.out.steerFaultTemporary or CS.out.steerFaultPermanent)

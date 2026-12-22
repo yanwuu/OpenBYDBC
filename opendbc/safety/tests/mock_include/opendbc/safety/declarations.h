@@ -38,11 +38,6 @@ typedef struct {
   int max;
 } sample_t;
 
-typedef enum {
-  MADS_BUTTON_NOT_PRESSED = 0,
-  MADS_BUTTON_PRESSED = 1,
-} MadsButtonState;
-
 typedef struct {
   bool gas_pressed;
   bool brake_pressed;
@@ -51,7 +46,6 @@ typedef struct {
   sample_t torque_driver;
   sample_t torque_meas;
   sample_t angle_meas;
-  MadsButtonState mads_button_press;
 } SafetyState;
 
 extern SafetyState safety;

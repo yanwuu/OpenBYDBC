@@ -19,8 +19,6 @@ from opendbc.car.byd.values import DBC, CanBus, LKASConfig, CarControllerParams,
 import os
 BYD_RADAR = os.getenv("BYD_RADAR") is not None
 
-import openpilot.cereal.messaging as messaging
-
 ButtonType = structs.CarState.ButtonEvent.Type
 
 # A single 0xEA TORQUE_FAILED sample can appear while the EPS changes between
@@ -31,8 +29,8 @@ QIN_STEERING_RATE_HZ = 100.0
 QIN_STEERING_RATE_MAX_DEG = 200.0
 
 class CarState(CarStateBase):
-    def __init__(self, CP, CP_SP):
-        super().__init__(CP, CP_SP)
+    def __init__(self, CP):
+        super().__init__(CP)
 
         can_define = CANDefine(DBC[CP.carFingerprint][Bus.pt])
         self.qin_alt = CP.carFingerprint in PLATFORM_QIN_PLUS_DMI
@@ -118,14 +116,7 @@ class CarState(CarStateBase):
         self.esp_lkas_CruiseActivated = False
 
 
-        self.sm = messaging.SubMaster(['accelerometer'])
-        self.last_imu_time = 0
-        self.imu_timeout = 1.0
-
-
-
-
-    def update(self, can_parsers) -> tuple[structs.CarState, structs.CarStateSP]: # type: ignore
+    def update(self, can_parsers) -> structs.CarState: # type: ignore
         cp = can_parsers[Bus.pt]
         cp_cam = can_parsers[Bus.cam]
 
@@ -133,9 +124,6 @@ class CarState(CarStateBase):
             return self._update_qin(cp, cp_cam)
 
         ret = structs.CarState()
-        ret_sp = structs.CarStateSP()
-
-        self.sm.update(0)
 
         if self.seal_angle:
             eps_seal = cp.vl["ACC_EPS_STATE_SEAL"]
@@ -182,20 +170,7 @@ class CarState(CarStateBase):
         ret.vEgoRaw = float(self.speed_kph * CV.KPH_TO_MS) # KPH to m/s
         ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
 
-        imu_data_valid = False
-        if self.sm.recv_frame['accelerometer'] > 0:
-            acc_msg = self.sm['accelerometer']
-            imu_time = self.sm.recv_time['accelerometer']
-            current_time = time.time()
-            if (current_time - imu_time) < self.imu_timeout:
-                imu_data_valid = True
-                self.last_imu_time = current_time
-
-        if imu_data_valid:
-            acc_v = acc_msg.acceleration.v
-            ret.aEgo = -acc_v[2]
-        else:
-            ret.aEgo = cp.vl["AXAY"]["Ax"] - cp.vl["AXAY"]["AxOffset"]
+        ret.aEgo = cp.vl["AXAY"]["Ax"] - cp.vl["AXAY"]["AxOffset"]
 
         ret.yawRate = cp.vl["YAW_RATE"]["YawRate"] - cp.vl["YAW_RATE"]["YawRateOffset"]
 
@@ -320,12 +295,11 @@ class CarState(CarStateBase):
             *create_button_events(self.btn_acc_dist_dec, prev_btn_acc_dist_dec, {1: ButtonType.gapAdjustCruise}),
         ]
 
-        return ret, ret_sp
+        return ret
 
-    def _update_qin(self, cp, cp_cam) -> tuple[structs.CarState, structs.CarStateSP]:
+    def _update_qin(self, cp, cp_cam) -> structs.CarState:
         """Qin PLUS DM-i state decoded from the verified 0xEA/0xEB topology."""
         ret = structs.CarState()
-        ret_sp = structs.CarStateSP()
 
         # The road-proven C2/Destroyer DBC identifies 0xEA bit 0 as
         # LKSPrepare, not LKAS_NOT_ACTIVE. 00 is therefore a valid idle state;
@@ -406,10 +380,10 @@ class CarState(CarStateBase):
 
         # TSR 限速：0x316 byte5 = raw，编码 raw*5-5 = km/h（对应汉 DBC 的
         # TrafficSignRecognition_Result，raw=7→30、raw=13→60、raw=0→无标志）。
-        # raw 由 interface.update 从原始 CAN 帧提取后存入 self._tsr_raw。
+        # Stock openpilot 1.0 CarState 无额外限速扩展字段，仅保留属性供诊断。
         tsr_raw = getattr(self, "_tsr_raw", 0)
         tsr_kph = tsr_raw * 5 - 5
-        ret_sp.speedLimit = tsr_kph * CV.KPH_TO_MS if tsr_kph > 0 else 0.0
+        self.tsr_speed_limit = tsr_kph * CV.KPH_TO_MS if tsr_kph > 0 else 0.0
 
         ret.wheelSpeeds.fl = cp.vl["WHEEL_SPEED"]["WHEEL_SPEED_FL"] * CV.KPH_TO_MS
         ret.wheelSpeeds.fr = cp.vl["WHEEL_SPEED"]["WHEEL_SPEED_FR"] * CV.KPH_TO_MS
@@ -539,11 +513,11 @@ class CarState(CarStateBase):
         ]
 
         self.out = ret
-        return ret, ret_sp
+        return ret
 
 
     @staticmethod
-    def get_can_parsers(CP, CP_SP):
+    def get_can_parsers(CP):
         if CP.carFingerprint in PLATFORM_QIN_PLUS_DMI:
             pt_messages = [
                 ("DRIVE_STATE", 50), ("PCM_BUTTONS", 20), ("WHEEL_SPEED", 50),

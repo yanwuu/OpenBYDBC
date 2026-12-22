@@ -328,23 +328,53 @@ def layer5_dbc_structural_integrity():
   return errors
 
 
+def layer6_upstream_op10_purity():
+  """Verify zero Sunnypilot-only extensions or cereal/SubMaster dependencies."""
+  errors = []
+  py_forbidden = (
+    r"\bCP_SP\b",
+    r"\bCC_SP\b",
+    r"\bret_sp\b",
+    r"\bCarStateSP\b",
+    r"\b_get_params_sp\b",
+    r"\bcereal\b",
+    r"\bSubMaster\b",
+  )
+  for p in sorted(glob.glob(os.path.join(BYD_DIR, "*.py"))):
+    with open(p, encoding="utf-8", errors="ignore") as f:
+      txt = f.read()
+    for pat in py_forbidden:
+      if re.search(pat, txt):
+        errors.append(f"Upstream op1.0 purity violation ({pat}) in {os.path.relpath(p, ROOT)}")
+
+  with open(BYD_H, encoding="utf-8", errors="ignore") as f:
+    htxt = f.read()
+  for pat in (r"\bmads_button_press\b", r"\bMADS_BUTTON_"):
+    if re.search(pat, htxt):
+      errors.append(f"Upstream op1.0 purity violation ({pat}) in opendbc/safety/modes/byd.h")
+
+  return errors
+
+
 def main():
   e1 = layer1_dbc_vs_safety()
   e2 = layer2_roundtrip_sim()
   e3 = layer3_comma_purity()
   e4 = layer4_dbc_scaling_sanity()
   e5 = layer5_dbc_structural_integrity()
-  all_errs = e1 + e2 + e3 + e4 + e5
+  e6 = layer6_upstream_op10_purity()
+  all_errs = e1 + e2 + e3 + e4 + e5 + e6
   print("[test_cross_verify.py] Layer 1 (DBC <-> byd.h bit-level):", "PASS" if not e1 else f"FAIL ({len(e1)})")
   print("[test_cross_verify.py] Layer 2 (Pack/Checksum/Unpack sim):", "PASS" if not e2 else f"FAIL ({len(e2)})")
   print("[test_cross_verify.py] Layer 3 (Comma purity & C-RX wired):", "PASS" if not e3 else f"FAIL ({len(e3)})")
   print("[test_cross_verify.py] Layer 4 (DBC scaling & pedal sanity):", "PASS" if not e4 else f"FAIL ({len(e4)})")
   print("[test_cross_verify.py] Layer 5 (DBC structural integrity):", "PASS" if not e5 else f"FAIL ({len(e5)})")
+  print("[test_cross_verify.py] Layer 6 (Upstream OP 1.0 purity):", "PASS" if not e6 else f"FAIL ({len(e6)})")
   if all_errs:
     for e in all_errs:
       print(f"  - {e}")
     return 1
-  print("PASS: All 5 cross-verification layers passed.")
+  print("PASS: All 6 cross-verification layers passed.")
   return 0
 
 

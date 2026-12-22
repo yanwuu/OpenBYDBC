@@ -81,12 +81,11 @@
 
 ---
 
-## 四、与 comma 官方 openpilot 1.0 标准的兼容说明
+## 四、分支说明与 comma 官方 openpilot 1.0 对齐（当前分支：`upstream-op1.0`）
 
-本仓库目录、DBC 规范与 Panda 安全架构已对齐 `opendbc` 标准，但**目前定位为 Sunnypilot 1.0 兼容版**，距离直接合入 comma 原版 openpilot 1.0 上游仍有 3 点差异：
-1. **Sunnypilot 扩展接口**：`carstate.py`/`carcontroller.py`/`radar_interface.py` 保留了 `CP_SP`、`ret_sp` 及 MADS 按键字段；
-2. **`cereal` 依赖**：`carstate.py`/`carcontroller.py` 中仍有少量 `messaging.SubMaster` 调用（comma 官方 `opendbc` 要求完全独立于 `cereal`）；
-3. **秦 A 平台 `fwd_transform` 与环境变量开关**：秦系为兼容原车计数器采用 Panda 透传改写，并保留了少量 `os.getenv` 开关。
+- **`main` 分支**：面向 **Sunnypilot 1.0**（保留 `CP_SP` / `CC_SP` / `ret_sp` / MADS 按键字段及兼容钩子）。
+- **`upstream-op1.0` 分支（当前）**：面向 **纯原版 comma.ai openpilot 1.0 / 独立 `opendbc`**，已彻底剥离所有 Sunnypilot 扩展接口（`CP_SP`、`CC_SP`、`ret_sp`、`CarStateSP`、`_get_params_sp`、`mads_button_press`）以及 `cereal`/`SubMaster` 依赖，并纳入 `tests/test_cross_verify.py` Layer 6 自动守卫。
+- **保留说明**：秦 A 平台为兼容原车计数器仍保留 `byd_fwd_transform_hook` 透传改写及少量可选环境变量调试开关（默认关闭或标准值，零本地文件系统 `/data/` 读写）。
 
 ---
 

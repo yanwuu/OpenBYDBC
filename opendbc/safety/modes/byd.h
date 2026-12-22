@@ -112,8 +112,6 @@ static void byd_rx_hook(const CANPacket_t *to_push) {
       int angle_meas_new = (BYD_GET_BYTE(to_push, 3) << 8) | BYD_GET_BYTE(to_push, 2);
       angle_meas_new = to_signed(angle_meas_new, 16) * 10;
       update_sample(&safety.angle_meas, angle_meas_new);
-    } else if (addr == BYD_CANADDR_PCM_BUTTONS) {
-      safety.mads_button_press = GET_BIT(to_push, 6U) ? MADS_BUTTON_PRESSED : MADS_BUTTON_NOT_PRESSED;
     }
   } else if (bus == BYD_CANBUS_MPC) {
     if (addr == BYD_CANADDR_ACC_HUD_ADAS) {

@@ -202,8 +202,8 @@ class SimpleKalmanFilter:
 #  RadarInterface（集成伪速度观测、马氏门控、输出低通、per-target历史）
 # --------------------------------------------------------------
 class RadarInterface(RadarInterfaceBase):
-    def __init__(self, CP, CP_SP):
-        super().__init__(CP, CP_SP)
+    def __init__(self, CP):
+        super().__init__(CP)
 
         # ---------- 基础 CAN ----------
         if CP.radarUnavailable:

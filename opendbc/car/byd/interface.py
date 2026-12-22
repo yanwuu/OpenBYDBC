@@ -298,13 +298,6 @@ class CarInterface(CarInterfaceBase):
 
         return ret
 
-    @staticmethod
-    def _get_params_sp(stock_cp, ret, candidate, fingerprint, car_fw, alpha_long, is_release_sp, docs):
-        # BYD: 让 ICBM 开关在 UI 中可选。按键注入本体尚未移植，
-        # 打开后仅解锁 SCC / 自定义 ACC 步长等依赖项。
-        ret.intelligentCruiseButtonManagementAvailable = True
-        return ret
-
 
 # byd tuning suggestions
 # torque mode (linear):
