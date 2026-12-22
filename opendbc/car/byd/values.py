@@ -126,36 +126,16 @@ def _dbc_c_angle() -> DbcDict:
 
 class CAR(Platforms):
   # =========================================================================
-  # Platform A: 0xEA / 0xEB Torque (5 models - Road-Tested 2026-12-21 Baseline)
+  # Platform A: 0xEA / 0xEB Torque (1 model - Road-Tested 2026-12-21 Baseline)
   # =========================================================================
   BYD_QIN_PLUS_DMI_21 = BydPlatformConfig(
     [BydCarDocs("BYD QIN PLUS DMI 21")],
     CarSpecs(wheelbase=2.718, steerRatio=19.5, centerToFrontRatio=0.44, tireStiffnessFactor=0.96),
     dbc_dict=_dbc_qin(),
   )
-  BYD_QIN_PLUS_DMI_22 = BydPlatformConfig(
-    [BydCarDocs("BYD QIN PLUS DMI 22")],
-    CarSpecs(wheelbase=2.718, steerRatio=19.5, centerToFrontRatio=0.44, tireStiffnessFactor=0.96),
-    dbc_dict=_dbc_qin(),
-  )
-  BYD_QIN_PLUS_DMI_23 = BydPlatformConfig(
-    [BydCarDocs("BYD QIN PLUS DMI 23")],
-    CarSpecs(wheelbase=2.718, steerRatio=19.5, centerToFrontRatio=0.44, tireStiffnessFactor=0.96),
-    dbc_dict=_dbc_qin(),
-  )
-  BYD_QIN_PLUS_DMI_24 = BydPlatformConfig(
-    [BydCarDocs("BYD QIN PLUS DMI 24")],
-    CarSpecs(wheelbase=2.718, steerRatio=19.5, centerToFrontRatio=0.44, tireStiffnessFactor=0.96),
-    dbc_dict=_dbc_qin(),
-  )
-  BYD_QIN_PLUS_DMI_25 = BydPlatformConfig(
-    [BydCarDocs("BYD QIN PLUS DMI 25")],
-    CarSpecs(wheelbase=2.718, steerRatio=19.5, centerToFrontRatio=0.44, tireStiffnessFactor=0.96),
-    dbc_dict=_dbc_qin(),
-  )
 
   # =========================================================================
-  # Platform B: 0x316 / 0x318 Torque / PID (33 models: 30 with FP + 3 needs FP)
+  # Platform B: 0x316 / 0x318 Torque / PID (10 models, each with unique CAN FP)
   # =========================================================================
   BYD_HAN_DM_20 = BydPlatformConfig(
     [BydCarDocs("BYD HAN DM 20")],
@@ -167,83 +147,21 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.959, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_han_tang(),
   )
-  BYD_HAN_DMI_21 = BydPlatformConfig(
-    [BydCarDocs("BYD HAN DMI 21")],
-    CarSpecs(wheelbase=2.920, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_HAN_DMI_22 = BydPlatformConfig(
-    [BydCarDocs("BYD HAN DMI 22")],
-    CarSpecs(wheelbase=2.920, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_HAN_DMI_22J = BydPlatformConfig(
-    [BydCarDocs("BYD HAN DMI 22J")],
-    CarSpecs(wheelbase=2.920, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_c_angle(),
-  )
-  BYD_HAN_DMI_22R = BydPlatformConfig(
-    [BydCarDocs("BYD HAN DMI 22R")],
-    CarSpecs(wheelbase=2.920, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_HAN_DMI_23 = BydPlatformConfig(
-    [BydCarDocs("BYD HAN DMI 23")],
-    CarSpecs(wheelbase=2.920, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_HAN_DMI_24 = BydPlatformConfig(
-    [BydCarDocs("BYD HAN DMI 24")],
-    CarSpecs(wheelbase=2.920, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_HAN_DMI_25 = BydPlatformConfig(
-    [BydCarDocs("BYD HAN DMI 25")],
-    CarSpecs(wheelbase=2.920, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-
   BYD_TANG_DM = BydPlatformConfig(
     [BydCarDocs("BYD TANG DM")],
     CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_han_tang(),
   )
-  BYD_TANG_DMI_21 = BydPlatformConfig(
-    [BydCarDocs("BYD TANG DMI 21")],
+  BYD_TANG_DMI = BydPlatformConfig(
+    [BydCarDocs("BYD TANG DMI")],
     CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_han_tang(),
   )
-  BYD_TANG_DMI_22 = BydPlatformConfig(
-    [BydCarDocs("BYD TANG DMI 22")],
+  BYD_TANG_DMP = BydPlatformConfig(
+    [BydCarDocs("BYD TANG DMP")],
     CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_han_tang(),
   )
-  BYD_TANG_DMI_23 = BydPlatformConfig(
-    [BydCarDocs("BYD TANG DMI 23")],
-    CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_TANG_DMI_24 = BydPlatformConfig(
-    [BydCarDocs("BYD TANG DMI 24")],
-    CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_TANG_DMI_25 = BydPlatformConfig(
-    [BydCarDocs("BYD TANG DMI 25")],
-    CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_TANG_DMP_22 = BydPlatformConfig(
-    [BydCarDocs("BYD TANG DMP 22")],
-    CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-  BYD_TANG_DMP_23 = BydPlatformConfig(
-    [BydCarDocs("BYD TANG DMP 23")],
-    CarSpecs(wheelbase=2.820, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_han_tang(),
-  )
-
   BYD_SONG_PLUS_DMI_21 = BydPlatformConfig(
     [BydCarDocs("BYD SONG PLUS DMI 21")],
     CarSpecs(wheelbase=2.765, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
@@ -256,72 +174,20 @@ class CAR(Platforms):
     [BydCarDocs("BYD SONG PLUS DMI 23")],
     CarSpecs(wheelbase=2.765, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
   )
-  BYD_SONG_PLUS_DMI_24 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG PLUS DMI 24")],
-    CarSpecs(wheelbase=2.765, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_SONG_PLUS_DMI_25 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG PLUS DMI 25")],
-    CarSpecs(wheelbase=2.765, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-
-  BYD_SONG_PRO_DMI_21 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG PRO DMI 21")],
+  BYD_SONG_PRO_DMI = BydPlatformConfig(
+    [BydCarDocs("BYD SONG PRO DMI")],
     CarSpecs(wheelbase=2.712, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
   )
-  BYD_SONG_PRO_DMI_22 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG PRO DMI 22")],
-    CarSpecs(wheelbase=2.712, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_SONG_PRO_DMI_23 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG PRO DMI 23")],
-    CarSpecs(wheelbase=2.712, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_SONG_PRO_DMI_24 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG PRO DMI 24")],
-    CarSpecs(wheelbase=2.712, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_SONG_PRO_DMI_25 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG PRO DMI 25")],
-    CarSpecs(wheelbase=2.712, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-
-  BYD_YUAN_PLUS_DMI_21 = BydPlatformConfig(
-    [BydCarDocs("BYD YUAN PLUS DMI 21")],
+  BYD_YUAN_PLUS_EV = BydPlatformConfig(
+    [BydCarDocs("BYD YUAN PLUS EV")],
     CarSpecs(wheelbase=2.720, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_YUAN_PLUS_DMI_22 = BydPlatformConfig(
-    [BydCarDocs("BYD YUAN PLUS DMI 22")],
-    CarSpecs(wheelbase=2.720, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_YUAN_PLUS_DMI_23 = BydPlatformConfig(
-    [BydCarDocs("BYD YUAN PLUS DMI 23")],
-    CarSpecs(wheelbase=2.720, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_YUAN_PLUS_DMI_24 = BydPlatformConfig(
-    [BydCarDocs("BYD YUAN PLUS DMI 24")],
-    CarSpecs(wheelbase=2.720, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-  BYD_YUAN_PLUS_DMI_25 = BydPlatformConfig(
-    [BydCarDocs("BYD YUAN PLUS DMI 25")],
-    CarSpecs(wheelbase=2.720, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-  )
-
-  BYD_QIN_PRO = BydPlatformConfig(
-    [BydCarDocs("BYD QIN PRO")],
-    CarSpecs(wheelbase=2.718, steerRatio=15.0, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
   )
 
   # =========================================================================
-  # Platform C: 0x1E2 / 0x1FC Angle Control (10 models: 6 with FP + 4 needs FP)
+  # Platform C: 0x1E2 / 0x1FC Angle Control (6 models, each with unique CAN FP)
   # =========================================================================
   BYD_SEAL_23 = BydPlatformConfig(
     [BydCarDocs("BYD SEAL 23")],
-    CarSpecs(wheelbase=2.920, steerRatio=15.2, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_c_angle(),
-  )
-  BYD_SEAL_EV_22 = BydPlatformConfig(
-    [BydCarDocs("BYD SEAL EV 22")],
     CarSpecs(wheelbase=2.920, steerRatio=15.2, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_c_angle(),
   )
@@ -330,19 +196,9 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.790, steerRatio=15.2, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_c_angle(),
   )
-  BYD_SEAL_07_DMI = BydPlatformConfig(
-    [BydCarDocs("BYD SEAL 07 DMI")],
-    CarSpecs(wheelbase=2.900, steerRatio=15.2, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_c_angle(),
-  )
   BYD_QIN_L_DMI = BydPlatformConfig(
     [BydCarDocs("BYD QIN L DMI")],
     CarSpecs(wheelbase=2.790, steerRatio=15.2, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_c_angle(),
-  )
-  BYD_SONG_L_DMI_24 = BydPlatformConfig(
-    [BydCarDocs("BYD SONG L DMI 24")],
-    CarSpecs(wheelbase=2.782, steerRatio=15.2, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_c_angle(),
   )
   BYD_FRIGATE_07_DMI = BydPlatformConfig(
@@ -352,11 +208,6 @@ class CAR(Platforms):
   )
   BYD_TENGSHI_D9_22 = BydPlatformConfig(
     [BydCarDocs("BYD TENGSHI D9 22")],
-    CarSpecs(wheelbase=3.110, steerRatio=15.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
-    dbc_dict=_dbc_c_angle(),
-  )
-  BYD_TENGSHI_D9_22R = BydPlatformConfig(
-    [BydCarDocs("BYD TENGSHI D9 22R")],
     CarSpecs(wheelbase=3.110, steerRatio=15.8, centerToFrontRatio=0.44, tireStiffnessFactor=1.0),
     dbc_dict=_dbc_c_angle(),
   )
@@ -392,57 +243,42 @@ FW_QUERY_CONFIG = FwQueryConfig(
 )
 
 # =============================================================================
-# Platform Groupings (A / B / C)
+# Platform Groupings (A / B / C) - 17 unique verified/fingerprinted models
 # =============================================================================
 PLATFORM_QIN_PLUS_DMI = {
-  CAR.BYD_QIN_PLUS_DMI_21, CAR.BYD_QIN_PLUS_DMI_22, CAR.BYD_QIN_PLUS_DMI_23,
-  CAR.BYD_QIN_PLUS_DMI_24, CAR.BYD_QIN_PLUS_DMI_25,
+  CAR.BYD_QIN_PLUS_DMI_21,
 }
 
 PLATFORM_HANTANG_DMEV = {
   CAR.BYD_HAN_DM_20, CAR.BYD_HAN_EV_20, CAR.BYD_TANG_DM,
-  CAR.BYD_HAN_DMI_21, CAR.BYD_HAN_DMI_22, CAR.BYD_HAN_DMI_22R,
-  CAR.BYD_HAN_DMI_23, CAR.BYD_HAN_DMI_24, CAR.BYD_HAN_DMI_25,
 }
 
 PLATFORM_TANG_DMI = {
-  CAR.BYD_TANG_DMI_21, CAR.BYD_TANG_DMI_22, CAR.BYD_TANG_DMI_23,
-  CAR.BYD_TANG_DMI_24, CAR.BYD_TANG_DMI_25,
-  CAR.BYD_TANG_DMP_22, CAR.BYD_TANG_DMP_23,
+  CAR.BYD_TANG_DMI, CAR.BYD_TANG_DMP,
 }
 
 PLATFORM_SONG_PLUS_DMI = {
   CAR.BYD_SONG_PLUS_DMI_21, CAR.BYD_SONG_PLUS_DMI_22, CAR.BYD_SONG_PLUS_DMI_23,
-  CAR.BYD_SONG_PLUS_DMI_24, CAR.BYD_SONG_PLUS_DMI_25,
-  CAR.BYD_SONG_PRO_DMI_21, CAR.BYD_SONG_PRO_DMI_22, CAR.BYD_SONG_PRO_DMI_23,
-  CAR.BYD_SONG_PRO_DMI_24, CAR.BYD_SONG_PRO_DMI_25,
-  CAR.BYD_QIN_PRO,
+  CAR.BYD_SONG_PRO_DMI,
 }
 
 PLATFORM_YUAN_PLUS_DMI_ATTO3 = {
-  CAR.BYD_YUAN_PLUS_DMI_21, CAR.BYD_YUAN_PLUS_DMI_22, CAR.BYD_YUAN_PLUS_DMI_23,
-  CAR.BYD_YUAN_PLUS_DMI_24, CAR.BYD_YUAN_PLUS_DMI_25,
+  CAR.BYD_YUAN_PLUS_EV,
 }
 
 PLATFORM_SEAL_ANGLE = {
-  CAR.BYD_SEAL_23, CAR.BYD_SEAL_EV_22, CAR.BYD_SEAL_06_DMI, CAR.BYD_SEAL_07_DMI,
-  CAR.BYD_QIN_L_DMI, CAR.BYD_SONG_L_DMI_24, CAR.BYD_FRIGATE_07_DMI,
-  CAR.BYD_TENGSHI_D9_22, CAR.BYD_TENGSHI_D9_22R, CAR.BYD_TENGSHI_D9_24,
-  CAR.BYD_HAN_DMI_22J,
+  CAR.BYD_SEAL_23, CAR.BYD_SEAL_06_DMI, CAR.BYD_QIN_L_DMI,
+  CAR.BYD_FRIGATE_07_DMI, CAR.BYD_TENGSHI_D9_22, CAR.BYD_TENGSHI_D9_24,
 }
 
 # =============================================================================
-# Open-Source Maturity Tiers (48 models total = 5 + 36 + 7)
+# Open-Source Maturity Tiers (17 models total = 1 road-tested + 16 fingerprinted)
 # =============================================================================
-VERIFIED_ROAD_TESTED_CAR = set(PLATFORM_QIN_PLUS_DMI)  # 5 models
+VERIFIED_ROAD_TESTED_CAR = set(PLATFORM_QIN_PLUS_DMI)  # 1 model (2026-12-21 baseline)
 
-NEEDS_FINGERPRINT_CAR = {
-  CAR.BYD_HAN_DMI_22J, CAR.BYD_HAN_DMI_22R, CAR.BYD_QIN_PRO,
-  CAR.BYD_SEAL_07_DMI, CAR.BYD_SEAL_EV_22, CAR.BYD_SONG_L_DMI_24,
-  CAR.BYD_TENGSHI_D9_22R,
-}  # 7 models
+NEEDS_FINGERPRINT_CAR: set[CAR] = set()
 
-COMMUNITY_READY_CAR = set(CAR) - VERIFIED_ROAD_TESTED_CAR - NEEDS_FINGERPRINT_CAR  # 36 models
+COMMUNITY_READY_CAR = set(CAR) - VERIFIED_ROAD_TESTED_CAR - NEEDS_FINGERPRINT_CAR  # 16 models
 
 # Powertrain CAN bus accessible in MPC connector
 MPC_ACC_CAR = PLATFORM_HANTANG_DMEV | PLATFORM_TANG_DMI | PLATFORM_SEAL_ANGLE
@@ -453,7 +289,6 @@ PT_RADAR_CAR = PLATFORM_HANTANG_DMEV | PLATFORM_TANG_DMI
 # Lateral torque control (all A & B models except Yuan/Song Pro PID if desired)
 TORQUE_LAT_CAR = PLATFORM_QIN_PLUS_DMI | PLATFORM_HANTANG_DMEV | PLATFORM_TANG_DMI | {
   CAR.BYD_SONG_PLUS_DMI_21, CAR.BYD_SONG_PLUS_DMI_22, CAR.BYD_SONG_PLUS_DMI_23,
-  CAR.BYD_SONG_PLUS_DMI_24, CAR.BYD_SONG_PLUS_DMI_25,
 }
 
 # Pure openpilot longitudinal control (0x32E) supported when alpha_long enabled

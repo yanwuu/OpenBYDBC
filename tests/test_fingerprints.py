@@ -64,6 +64,17 @@ def check_fingerprints_structure():
             fp_map[cname] = fp_list
 
   print(f"[test_fingerprints.py] Found {len(fp_map)} cars in FINGERPRINTS.")
+  # Check exact duplicate CAN fingerprints across different car entries
+  seen_fp_sigs = {}
+  for cname, fps in fp_map.items():
+    if not fps:
+      continue
+    sig = tuple(tuple(sorted(s)) for s in fps)
+    if sig in seen_fp_sigs:
+      errors.append(f"Duplicate identical CAN fingerprint: {cname} == {seen_fp_sigs[sig]}")
+    else:
+      seen_fp_sigs[sig] = cname
+
   # Check cross-platform collision between QIN (0xEA/0xEB) and non-QIN cars
   qin_cars = {c: fps for c, fps in fp_map.items() if "QIN_PLUS" in c}
   other_cars = {c: fps for c, fps in fp_map.items() if "QIN_PLUS" not in c}
@@ -84,7 +95,7 @@ def main():
     for e in errs:
       print(f"  - {e}")
     return 1
-  print("PASS: No DUMMYDATA, duplicate keys, or QIN cross-platform fingerprint collisions.")
+  print("PASS: No DUMMYDATA, duplicate keys, duplicate fingerprints, or QIN cross-platform collisions.")
   return 0
 
 

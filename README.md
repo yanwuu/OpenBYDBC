@@ -91,7 +91,7 @@
 
 ## 五、目录结构、车型矩阵与离线自检
 
-- `opendbc/car/byd/`：A/B/C 三平台控车逻辑与 41 款去重指纹（完整 48 款清单见 [MODELS.md](MODELS.md)）
+- `opendbc/car/byd/`：A/B/C 三平台控车逻辑与 17 款去重唯一车型配置（1 款 A 平台基线 + 16 款独立 CAN 指纹，完整清单见 [MODELS.md](MODELS.md)）
 - `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份雷达 DBC（`byd_tangdm_radar.dbc`）及模块化生成器 `opendbc/dbc/generator/byd/`
 - `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`：Panda 安全层与真实 C 编译单元测试
 - `tests/` & `.github/workflows/ci.yml`：9 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
