@@ -21,9 +21,9 @@
 ### 1. 横向控制逻辑（按平台分 3 类）
 | 平台 | 控制模式 | 核心控车逻辑 | 适用车型方向 |
 | :--- | :--- | :--- | :--- |
-| **A 平台（秦系）** | 力矩控制（Driver Limited） | 发送 `0xEB` 力矩指令（上限 `±1000`），通过 Panda `fwd_transform` 在总线 2→0 转发时覆写载荷、保留原车计数器并重算 Checksum；同步用 `0x316` 控制仪表 LKA 状态 | 秦 PLUS DM-i 21–25、驱逐舰 05 |
-| **B 平台（汉/唐/宋/元）** | 力矩控制（Motor Limited） | 拦截原车 MPC 的 `0x316` 并由 OP 重发力矩指令（上限 `±300`）；同时向 MPC 回传伪造的 `0x318` 防止触发 EPS/MPC 故障码（DTC），保留原车 AEB | 汉、唐（含 DM-p）、宋 PLUS/PRO、元 PLUS、秦 Pro |
-| **C 平台（海豹/新一代 e3.0）** | 转角控制（Angle Control） | 拦截原车 `0x1E2` 并由 OP 下发目标方向盘转角（`0.1 deg/bit` + 按车速分段角速率限幅）；同时向 MPC 回传伪造的 `0x1FC` 防 DTC | 海豹系列、秦 L、宋 L、护卫舰 07、腾势 D9、ATTO 3 |
+| **A 平台（秦系）** | 力矩控制（Driver Limited） | 发送 `0xEB` 力矩指令（上限 `±1000`），通过 Panda `fwd_transform` 在总线 2→0 转发时覆写载荷、保留原车计数器并重算 Checksum；同步用 `0x316` 控制仪表 LKA 状态 | 秦 PLUS DM-i 21 |
+| **B 平台（汉/唐/宋/元）** | 力矩控制（Motor Limited） | 拦截原车 MPC 的 `0x316` 并由 OP 重发力矩指令（上限 `±300`）；同时向 MPC 回传伪造的 `0x318` 防止触发 EPS/MPC 故障码（DTC），保留原车 AEB | 汉 DM/EV、唐 DM/DM-i/DM-p、宋 PLUS/PRO DM-i、元 PLUS EV |
+| **C 平台（海豹/新一代 e3.0）** | 转角控制（Angle Control） | 拦截原车 `0x1E2` 并由 OP 下发目标方向盘转角（`0.1 deg/bit` + 按车速分段角速率限幅）；同时向 MPC 回传伪造的 `0x1FC` 防 DTC | 海豹 23 / 06 DM-i、秦 L DM-i、护卫舰 07 DM-i、腾势 D9 |
 
 ### 2. 纵向控制逻辑（2 种模式）
 - **原车 ACC 透传（默认）**：不拦截原车 `0x32E`，由原车 ACC 负责跟车加减速。
@@ -93,6 +93,30 @@
 ## 五、目录结构、车型矩阵与离线自检
 
 - `opendbc/car/byd/`：A/B/C 三平台控车逻辑与 17 款去重唯一车型配置（1 款 A 平台基线 + 16 款独立 CAN 指纹，完整清单见 [MODELS.md](MODELS.md)）
+
+### 当前支持车型一览（17 款去重独立配置）
+
+| 平台 | 车型标识 (`CAR`) | 协议与 DBC | 控制上限 / 转发方式 | 状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| A | `BYD_QIN_PLUS_DMI_21` | `0xEA/0xEB` (`byd_qzj05.dbc`) | 力矩 `±1000` / `fwd_transform` | 实测基线 |
+| B | `BYD_HAN_DM_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (73) |
+| B | `BYD_HAN_EV_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (128) |
+| B | `BYD_TANG_DM` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (192) |
+| B | `BYD_TANG_DMI` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (174) |
+| B | `BYD_TANG_DMP` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (183) |
+| B | `BYD_SONG_PLUS_DMI_21` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (103/105) |
+| B | `BYD_SONG_PLUS_DMI_22` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (205) |
+| B | `BYD_SONG_PLUS_DMI_23` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (204) |
+| B | `BYD_SONG_PRO_DMI` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (101) |
+| B | `BYD_YUAN_PLUS_EV` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (91) |
+| C | `BYD_SEAL_23` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (78) |
+| C | `BYD_SEAL_06_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (131) |
+| C | `BYD_QIN_L_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (130) |
+| C | `BYD_FRIGATE_07_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (87) |
+| C | `BYD_TENGSHI_D9_22` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (96) |
+| C | `BYD_TENGSHI_D9_24` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (92) |
+
+> 注：表格中“独立指纹 (N)”的 N 为该车型去重后 CAN 指纹包含的报文 ID 数量；目前仅 A 平台 `BYD_QIN_PLUS_DMI_21` 为实车基线状态，其余 16 款均为离线仿真校验、待封闭场地实车回归。
 - `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份雷达 DBC（`byd_tangdm_radar.dbc`）及模块化生成器 `opendbc/dbc/generator/byd/`
 - `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`：Panda 安全层与真实 C 编译单元测试
 - `tests/` & `.github/workflows/ci.yml`：9 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
