@@ -94,7 +94,7 @@
 - `opendbc/car/byd/`：A/B/C 三平台控车逻辑与 41 款去重指纹（完整 48 款清单见 [MODELS.md](MODELS.md)）
 - `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份雷达 DBC（`byd_tangdm_radar.dbc`）及模块化生成器 `opendbc/dbc/generator/byd/`
 - `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`：Panda 安全层与真实 C 编译单元测试
-- `tests/` & `.github/workflows/ci.yml`：8 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
+- `tests/` & `.github/workflows/ci.yml`：9 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
 
 ```bash
 python3 -m py_compile opendbc/car/byd/*.py
@@ -106,6 +106,7 @@ cc -Wall -Wextra -Werror -I. -Iopendbc/safety/tests/mock_include \
   opendbc/safety/tests/test_byd_c_harness.c -o /tmp/test_byd_c_harness && /tmp/test_byd_c_harness
 python3 tests/test_cross_verify.py
 python3 tests/test_e2e_closed_loop.py
+python3 tests/test_controller_state_machine.py
 python3 opendbc/dbc/generator/byd/generate.py --check
 ```
 
