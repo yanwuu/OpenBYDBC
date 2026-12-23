@@ -7,3 +7,7 @@ __pycache__/
 *.log
 *.tmp
 *.swp
+
+# Local harness reference schematics, third-party screenshots, and old drafts
+harness/reference/
+harness/archive/
