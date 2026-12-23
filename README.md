@@ -118,6 +118,7 @@
 > 注：表格中“独立指纹 (N)”的 N 为该车型去重后 CAN 指纹包含的报文 ID 数量；目前 A 平台（`BYD_QIN_PLUS_DMI_21` 及同源驱逐舰 05）已实车测试并作为基线，其余 16 款 B/C 平台均为离线仿真校验、待封闭场地实车回归。
 - `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份雷达 DBC（`byd_tangdm_radar.dbc`）及模块化生成器 `opendbc/dbc/generator/byd/`
 - `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`：Panda 安全层与真实 C 编译单元测试
+- `harness/`：硬件无损线束制作指南与高清接线图（当前已收录 [2021 款比亚迪秦 PLUS DM-i 0 焊点直压接入黑熊指南](harness/plus_dm_i_openpilot.md)）
 - `tests/` & `.github/workflows/ci.yml`：9 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
 
 ```bash
