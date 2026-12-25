@@ -1,126 +1,161 @@
-# OpenBYDBC — 比亚迪 OpenPilot 控车实验代码整理仓库
+# OpenBYDBC
 
-> **⚠️ 重要声明 / 免责提示（请务必先阅读）**
->
-> - 本仓库所有代码、DBC 与安全层配置均为**实验性代码，仅供学习、研究与参考**。
-> - 仓库内的大量整理、去重、合并与重构工作由 **AI 辅助完成，未经实车全面验证**，部分 DBC 的缩放系数、偏移量、报文定义或控制逻辑可能存在误差甚至安全隐患。
-> - **请勿直接刷入实车上路使用。** 如需进行任何实车调试，请务必在封闭、安全的测试场地自行核对每一条 CAN 报文、安全阈值与退出逻辑，并自行承担全部风险。
+**English** | [简体中文](README.zh-CN.md)
 
-## 一、开源初衷与致谢
+Experimental BYD vehicle port, DBC library, Panda safety layer, and non-destructive Black Panda harness documentation for openpilot / Sunnypilot.
 
-开源这个仓库的目的很简单：**希望能让更多人更低门槛地研究和实现比亚迪车型控车**，把分散在不同分支、不同车型里的 CAN 报文与控车逻辑梳理成清晰、可读的明文结构，方便大家在此基础上继续验证与共建。
-
-本项目并非凭空创造，而是**站在巨人的肩膀上**整理而成——衷心感谢 comma.ai（openpilot / opendbc / panda）以及所有比亚迪开源社区前辈和贡献者在逆向协议、DBC 维护、指纹采集与实车适配上的长期积累。
+> [!WARNING]
+> **Read this before use.**
+> - All code, DBC definitions, safety configs, and experimental harness drafts in this repository are **experimental and for learning, research, and reference only**.
+> - Large parts of the refactoring, deduplication, and documentation were **AI-assisted and not fully road-verified**. Scaling factors, offsets, message definitions, or control logic may contain errors or safety hazards.
+> - Only **Platform A (`BYD_QIN_PLUS_DMI_21` and Destroyer 05)** has been road-tested as a baseline. **Do not drive on public roads** without verifying every CAN message, safety limit, and disengagement path on a closed course. You assume all risk.
 
 ---
 
-## 二、控车逻辑大类说明
+## 1. Motivation & Acknowledgments
 
-仓库将比亚迪全系控车逻辑归纳为 **4 大核心模块**，并按底层转向协议划分为 **A / B / C 三个平台**：
+The goal of OpenBYDBC is simple: **lower the barrier to studying and implementing openpilot control on BYD vehicles** by organizing scattered CAN definitions, safety checks, control logic, and wiring guides into one readable, verifiable repository.
 
-### 1. 横向控制逻辑（按平台分 3 类）
-| 平台 | 控制模式 | 核心控车逻辑 | 适用车型方向 |
+This project stands on the shoulders of giants. Sincere thanks to comma.ai (`openpilot` / `opendbc` / `panda`) and all BYD open-source community contributors for their long-term work on protocol reverse engineering, DBC maintenance, fingerprinting, and vehicle integration.
+
+---
+
+## 2. Vehicle Control Architecture
+
+BYD vehicle control is organized into **4 core modules**, grouped into **3 steering platforms (A / B / C)**:
+
+### Lateral Control (3 Platforms)
+
+| Platform | Control Mode | Core Control Logic | Target Vehicle Families |
 | :--- | :--- | :--- | :--- |
-| **A 平台（秦系）** | 力矩控制（Driver Limited） | 发送 `0xEB` 力矩指令（上限 `±1000`），通过 Panda `fwd_transform` 在总线 2→0 转发时覆写载荷、保留原车计数器并重算 Checksum；同步用 `0x316` 控制仪表 LKA 状态 | 秦 PLUS DM-i 21、驱逐舰 05（已试车） |
-| **B 平台（汉/唐/宋/元）** | 力矩控制（Motor Limited） | 拦截原车 MPC 的 `0x316` 并由 OP 重发力矩指令（上限 `±300`）；同时向 MPC 回传伪造的 `0x318` 防止触发 EPS/MPC 故障码（DTC），保留原车 AEB | 汉 DM/EV、唐 DM/DM-i/DM-p、宋 PLUS/PRO DM-i、元 PLUS EV |
-| **C 平台（海豹/新一代 e3.0）** | 转角控制（Angle Control） | 拦截原车 `0x1E2` 并由 OP 下发目标方向盘转角（`0.1 deg/bit` + 按车速分段角速率限幅）；同时向 MPC 回传伪造的 `0x1FC` 防 DTC | 海豹 23 / 06 DM-i、秦 L DM-i、护卫舰 07 DM-i、腾势 D9 |
+| **A (Qin series)** | Torque (`Driver Limited`) | Sends `0xEB` torque commands (max `±1000`). Uses Panda `fwd_transform` on Bus `2 -> 0` to overwrite payload, preserve stock counter, and recompute checksum. Uses `0x316` for cluster LKA status. | Qin PLUS DM-i 21, Destroyer 05 (road-tested) |
+| **B (Han / Tang / Song / Yuan)** | Torque (`Motor Limited`) | Blocks stock MPC `0x316` and resends torque commands from OP (max `±300`). Spoofs `0x318` back to MPC to prevent EPS/MPC DTCs while keeping stock AEB intact. | Han DM/EV, Tang DM/DM-i/DM-p, Song PLUS/PRO DM-i, Yuan PLUS EV |
+| **C (Seal / e-Platform 3.0)** | Angle (`Angle Control`) | Blocks stock `0x1E2` and commands target steering angle (`0.1 deg/bit` with speed-scheduled rate limits). Spoofs `0x1FC` back to MPC to prevent DTCs. | Seal 23 / 06 DM-i, Qin L DM-i, Frigate 07 DM-i, Denza D9 |
 
-### 2. 纵向控制逻辑（2 种模式）
-- **原车 ACC 透传（默认）**：不拦截原车 `0x32E`，由原车 ACC 负责跟车加减速。
-- **OP 独立纵向（`FLAG_LONG_CONTROL`）**：拦截原车 `0x32E` 并由 OP 下发目标加速度（`AccelCmd`）、舒适带（`ComfortBandUpper/Lower`）及 Jerk 上下限，支持静止驻车与起步恢复；**严禁放行 `0x3B0` 模拟方向盘按键**。
+### Longitudinal Control (2 Modes)
 
-### 3. Panda 硬件安全层逻辑（`opendbc/safety/modes/byd.h`）
-- **RX 状态监控**：监听 `0x342`（油门/刹车）、`0x121`（车速）、`0x32D`（巡航激活态）以及各平台 EPS 反馈（`0xEA` / `0x318` / `0x1FC`）。
-- **TX 安全守卫**：未激活巡航拒发控制帧；强制校验力矩/转角上限、`0xEB` 畸形帧结构、`0x32E` 加速度上限（`raw <= 140`）与 Checksum，且严格收紧 TX 白名单。
+- **Stock ACC Passthrough (default)**: Does not block stock `0x32E`; stock ACC controls following distance and acceleration.
+- **OP Longitudinal (`FLAG_LONG_CONTROL`)**: Blocks stock `0x32E` and commands target acceleration (`AccelCmd`), comfort bands (`ComfortBandUpper/Lower`), and jerk bounds with standstill hold and resume. **Transmitting `0x3B0` to spoof steering wheel buttons is strictly forbidden.**
 
----
+### Panda Hardware Safety Layer (`opendbc/safety/modes/byd.h`)
 
-## 三、CAN 报文大类清单
-
-### 1. 横向转向与 EPS 反馈类
-| CAN ID | 报文名称 | 方向（相对 OP） | 适用平台 | 核心信号与用途 |
-| :--- | :--- | :--- | :--- | :--- |
-| `0x0EA` (234) | `STEERING_TORQUE` | RX (Bus 0) | A | 秦系手力矩（`DRIVER_TORQUE`）、EPS 输出力矩与激活状态 |
-| `0x0EB` (235) | `STEERING_MODULE_LKAS` | TX (Bus 0) | A | 秦系横向力矩下发指令（Panda `fwd_transform` 透传改写） |
-| `0x11F` (287) | `EPS` / `STEER_MODULE_2` | RX (Bus 0) | A / B / C | 方向盘当前转角（`0.1 deg/bit`）与角速度/手力矩 |
-| `0x1E2` (482) | `ACC_MPC_STATE_SEAL` / `STEERING_MODULE_ADAS` | TX (Bus 0) / RX (Bus 2) | C / ATTO 3 | C 平台目标转角指令（`0.1 deg/bit`）、角速率/力矩限幅与激活位 |
-| `0x1FC` (508) | `ACC_EPS_STATE_SEAL` / `STEERING_TORQUE` | RX (Bus 0) / TX (Bus 2) | C / ATTO 3 | C 平台 EPS 转角反馈、手力矩、主电机力矩与防 DTC 伪造回传 |
-| `0x316` (790) | `ACC_MPC_STATE` / `LKAS_HUD_ADAS` | TX (Bus 0) / RX (Bus 2) | A / B / C | B 平台横向力矩指令（`LKAS_Output`）；A/C 平台仪表 LKA 图标、车道线与限速 TSR |
-| `0x318` (792) | `ACC_EPS_STATE` | RX (Bus 0) / TX (Bus 2) | B | B 平台 EPS 主力矩、手力矩、故障告警与防 DTC 伪造回传 |
-
-### 2. 纵向 ACC 与雷达感知类
-| CAN ID | 报文名称 | 方向（相对 OP） | 适用平台 | 核心信号与用途 |
-| :--- | :--- | :--- | :--- | :--- |
-| `0x32D` (813) | `ACC_HUD_ADAS` | RX (Bus 2) | A / B / C | 巡航状态（`AccState` / `ACC_CONTROLLABLE_AND_ON`）、设定车速（`0.5 kph/bit`）、跟车时距 |
-| `0x32E` (814) | `ACC_CMD` | TX (Bus 0) / RX (Bus 2) | A / B / C | 纵向加速度请求（国内 `ComfortBand/Jerk` 版；官方 `byd_atto3` 为 `DECEL/ACCEL_FACTOR` 版） |
-| `0x32F` (815) | `ACC_AEB` | RX (Bus 2) | A / B / C | 原车 AEB 报文计数与状态 |
-| `0x374` (884) | `RADAR_MRR` | RX (Bus 2) | B | 前向毫米波雷达主目标距离与横向偏移 |
-| `0x351`–`0x354` | `RADAR_TRACK_351..354` | RX (Bus 1) | B（汉/唐雷达） | 外置雷达多目标距离、横向位置与相对速度（`byd_tangdm_radar.dbc`） |
-
-### 3. 底盘传感与车速/踏板类
-| CAN ID | 报文名称 | 方向（相对 OP） | 适用平台 | 核心信号与用途 |
-| :--- | :--- | :--- | :--- | :--- |
-| `0x121` (289) | `CARSPEED` / `ESC` | RX (Bus 0) | A / B / C | 车辆仪表/底盘参考车速 |
-| `0x122` (290) | `WHEEL_SPEED` | RX (Bus 0) | A / ATTO 3 | 四轮轮速（FL/FR/RL/RR） |
-| `0x1F0` (496) | `WHEELSPEED_CLEAN` | RX (Bus 0) | ATTO 3 (e3.0) | 滤波后干净车速（`0.1 kph/bit`） |
-| `0x220` (544) | `BRAKE_APPLIED` | RX (Bus 0) | A | 秦系制动状态信号 |
-| `0x222` (546) | `YAW_RATE` | RX (Bus 0) | A / B / C | Bosch ESP 横摆角速度与零偏（`rad/s`） |
-| `0x223` (547) | `AXAY` | RX (Bus 0) | A / B / C | Bosch ESP 纵向/横向加速度与零偏（`m/s²`） |
-| `0x242` (578) | `DRIVE_STATE` | RX (Bus 0) | A / B / C | 挡位（P/R/N/D）、制动开关与原始油门 |
-| `0x342` (834) | `PEDAL` | RX (Bus 0) | A / B / C | 加速踏板与制动踏板百分比（`0–100%`） |
-
-### 4. 车身交互、按键与盲区类
-| CAN ID | 报文名称 | 方向（相对 OP） | 适用平台 | 核心信号与用途 |
-| :--- | :--- | :--- | :--- | :--- |
-| `0x055` (85) | `EPB` | RX (Bus 0) | A / B / C | 电子手刹激活状态 |
-| `0x12D` (301) | `BCM` | RX (Bus 0) | B / C | 四门/尾门开关、主副驾安全带与刹车灯 |
-| `0x133` (307) | `STALKS` | RX (Bus 0) | A / B / C | 左右转向灯、大灯与远光灯拨杆状态 |
-| `0x294` (660) | `METER_CLUSTER` / `BELT` | RX (Bus 0) | A / B / C | 仪表安全带与车门状态 |
-| `0x3B0` (944) | `PCM_BUTTONS` | RX (Bus 0) | A / B / C | 方向盘巡航/间距/取消按键（**仅只读，禁止 TX**） |
-| `0x418` (1048) | `BSM` / `BSD_RADAR` | RX (Bus 0) | A / B / C | 左右盲区监测接近告警 |
+- **RX Monitoring**: Tracks `0x342` (accelerator/brake pedals), `0x121` (vehicle speed), `0x32D` (cruise engagement), and platform EPS feedback (`0xEA` / `0x318` / `0x1FC`).
+- **TX Guards**: Blocks control frames when cruise is inactive; enforces torque/angle caps, `0xEB` frame structure checks, `0x32E` acceleration limit (`raw <= 140`), checksum validation, and a strict TX whitelist.
 
 ---
 
-## 四、与 comma 官方 openpilot 1.0 标准的兼容说明
+## 3. CAN Message Reference
 
-本仓库目录、DBC 规范与 Panda 安全架构已对齐 `opendbc` 标准，但**目前定位为 Sunnypilot 1.0 兼容版**，距离直接合入 comma 原版 openpilot 1.0 上游仍有 3 点差异：
-1. **Sunnypilot 扩展接口**：`carstate.py`/`carcontroller.py`/`radar_interface.py` 保留了 `CP_SP`、`ret_sp` 及 MADS 按键字段；
-2. **`cereal` 依赖**：`carstate.py`/`carcontroller.py` 中仍有少量 `messaging.SubMaster` 调用（comma 官方 `opendbc` 要求完全独立于 `cereal`）；
-3. **秦 A 平台 `fwd_transform` 与环境变量开关**：秦系为兼容原车计数器采用 Panda 透传改写，并保留了少量 `os.getenv` 开关。
+### Lateral Steering & EPS Feedback
+
+| CAN ID | Message Name | Direction (vs OP) | Platform | Signals & Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| `0x0EA` (234) | `STEERING_TORQUE` | RX (Bus 0) | A | Driver torque (`DRIVER_TORQUE`), EPS output torque, active state |
+| `0x0EB` (235) | `STEERING_MODULE_LKAS` | TX (Bus 0) | A | Lateral torque command (Panda `fwd_transform` overwrite) |
+| `0x11F` (287) | `EPS` / `STEER_MODULE_2` | RX (Bus 0) | A / B / C | Steering wheel angle (`0.1 deg/bit`), angular velocity, driver torque |
+| `0x1E2` (482) | `ACC_MPC_STATE_SEAL` / `STEERING_MODULE_ADAS` | TX (Bus 0) / RX (Bus 2) | C / ATTO 3 | Target angle command (`0.1 deg/bit`), rate/torque limits, enable bit |
+| `0x1FC` (508) | `ACC_EPS_STATE_SEAL` / `STEERING_TORQUE` | RX (Bus 0) / TX (Bus 2) | C / ATTO 3 | Angle feedback, driver/motor torque, spoofed reply to prevent DTCs |
+| `0x316` (790) | `ACC_MPC_STATE` / `LKAS_HUD_ADAS` | TX (Bus 0) / RX (Bus 2) | A / B / C | Platform B torque command (`LKAS_Output`); A/C HUD LKA icons, lanes, TSR |
+| `0x318` (792) | `ACC_EPS_STATE` | RX (Bus 0) / TX (Bus 2) | B | Platform B EPS main/driver torque, faults, spoofed reply to prevent DTCs |
+
+### Longitudinal ACC & Radar
+
+| CAN ID | Message Name | Direction (vs OP) | Platform | Signals & Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| `0x32D` (813) | `ACC_HUD_ADAS` | RX (Bus 2) | A / B / C | Cruise state (`AccState` / `ACC_CONTROLLABLE_AND_ON`), set speed (`0.5 kph/bit`), gap |
+| `0x32E` (814) | `ACC_CMD` | TX (Bus 0) / RX (Bus 2) | A / B / C | Accel command (`ComfortBand/Jerk` variant; official `byd_atto3` uses `DECEL/ACCEL_FACTOR`) |
+| `0x32F` (815) | `ACC_AEB` | RX (Bus 2) | A / B / C | Stock AEB counter and status |
+| `0x374` (884) | `RADAR_MRR` | RX (Bus 2) | B | Front millimeter-wave radar lead target distance and lateral offset |
+| `0x351`–`0x354` | `RADAR_TRACK_351..354` | RX (Bus 1) | B (Han/Tang radar) | External radar multi-object tracks (`byd_tangdm_radar.dbc`) |
+
+### Chassis, Speed & Pedals
+
+| CAN ID | Message Name | Direction (vs OP) | Platform | Signals & Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| `0x121` (289) | `CARSPEED` / `ESC` | RX (Bus 0) | A / B / C | Cluster / chassis reference speed |
+| `0x122` (290) | `WHEEL_SPEED` | RX (Bus 0) | A / ATTO 3 | Four individual wheel speeds (FL / FR / RL / RR) |
+| `0x1F0` (496) | `WHEELSPEED_CLEAN` | RX (Bus 0) | ATTO 3 (e3.0) | Filtered vehicle speed (`0.1 kph/bit`) |
+| `0x220` (544) | `BRAKE_APPLIED` | RX (Bus 0) | A | Qin brake applied status |
+| `0x222` (546) | `YAW_RATE` | RX (Bus 0) | A / B / C | Bosch ESP yaw rate and offset (`rad/s`) |
+| `0x223` (547) | `AXAY` | RX (Bus 0) | A / B / C | Bosch ESP longitudinal/lateral accel and offset (`m/s²`) |
+| `0x242` (578) | `DRIVE_STATE` | RX (Bus 0) | A / B / C | Gear (P / R / N / D), brake switch, raw throttle |
+| `0x342` (834) | `PEDAL` | RX (Bus 0) | A / B / C | Accelerator and brake pedal percentages (`0–100%`) |
+
+### Body, Stalks, Buttons & BSM
+
+| CAN ID | Message Name | Direction (vs OP) | Platform | Signals & Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| `0x055` (85) | `EPB` | RX (Bus 0) | A / B / C | Electronic parking brake status |
+| `0x12D` (301) | `BCM` | RX (Bus 0) | B / C | Door/trunk switches, seatbelts, brake lights |
+| `0x133` (307) | `STALKS` | RX (Bus 0) | A / B / C | Turn signals, headlights, high beams |
+| `0x294` (660) | `METER_CLUSTER` / `BELT` | RX (Bus 0) | A / B / C | Cluster seatbelt and door status |
+| `0x3B0` (944) | `PCM_BUTTONS` | RX (Bus 0) | A / B / C | Steering wheel cruise/gap/cancel buttons (**read-only, TX forbidden**) |
+| `0x418` (1048) | `BSM` / `BSD_RADAR` | RX (Bus 0) | A / B / C | Left/right blind-spot proximity alerts |
 
 ---
 
-## 五、目录结构、车型矩阵与离线自检
+## 4. Branches & Compatibility with comma.ai openpilot 1.0
 
-- `opendbc/car/byd/`：A/B/C 三平台控车逻辑与 17 款去重唯一车型配置（1 款 A 平台基线 + 16 款独立 CAN 指纹，完整清单见 [MODELS.md](MODELS.md)）
+Directory layout, DBC structure, and Panda safety architecture align with `opendbc`, maintained across two tracks:
 
-### 当前支持车型一览（17 款去重独立配置）
+- **`main` / `release/openbydbc` (current branch)**: Targets **Sunnypilot 1.0**. Retains 3 intentional differences from stock upstream openpilot 1.0:
+  1. **Sunnypilot hooks**: `carstate.py`, `carcontroller.py`, and `radar_interface.py` retain `CP_SP`, `ret_sp`, and MADS button fields.
+  2. **`cereal` dependency**: A few `messaging.SubMaster` calls remain inside `carstate.py` / `carcontroller.py` (stock `opendbc` prohibits `cereal`).
+  3. **Qin A-platform `fwd_transform` and env flags**: Uses Panda `fwd_transform` for counter continuity on Qin and retains optional `os.getenv` debug flags.
+- **`upstream-op1.0` branch**: Targets **stock comma.ai openpilot 1.0 / standalone `opendbc`**, with all Sunnypilot hooks and `cereal`/`SubMaster` dependencies stripped and enforced by Layer 6 of `tests/test_cross_verify.py`.
 
-| 平台 | 车型标识 (`CAR`) | 协议与 DBC | 控制上限 / 转发方式 | 状态 |
+---
+
+## 5. Supported Vehicles (17 Unique Configs)
+
+All entries below have unique, non-duplicated CAN fingerprints (full details in [MODELS.md](MODELS.md)).
+
+| Platform | Vehicle ID (`CAR`) | Protocol & DBC | Limit / Forwarding | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| A | `BYD_QIN_PLUS_DMI_21`（含驱逐舰 05 同平台） | `0xEA/0xEB` (`byd_qzj05.dbc`) | 力矩 `±1000` / `fwd_transform` | 已实车测试（基线） |
-| B | `BYD_HAN_DM_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (73) |
-| B | `BYD_HAN_EV_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (128) |
-| B | `BYD_TANG_DM` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (192) |
-| B | `BYD_TANG_DMI` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (174) |
-| B | `BYD_TANG_DMP` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (183) |
-| B | `BYD_SONG_PLUS_DMI_21` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (103/105) |
-| B | `BYD_SONG_PLUS_DMI_22` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (205) |
-| B | `BYD_SONG_PLUS_DMI_23` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (204) |
-| B | `BYD_SONG_PRO_DMI` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (101) |
-| B | `BYD_YUAN_PLUS_EV` | `0x316/0x318` (`byd_generic_pt.dbc`) | 力矩 `±300` / 拦截重发 | 独立指纹 (91) |
-| C | `BYD_SEAL_23` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (78) |
-| C | `BYD_SEAL_06_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (131) |
-| C | `BYD_QIN_L_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (130) |
-| C | `BYD_FRIGATE_07_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (87) |
-| C | `BYD_TENGSHI_D9_22` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (96) |
-| C | `BYD_TENGSHI_D9_24` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | 转角 (`±3.0 Nm`) / 拦截重发 | 独立指纹 (92) |
+| A | `BYD_QIN_PLUS_DMI_21` (incl. Destroyer 05) | `0xEA/0xEB` (`byd_qzj05.dbc`) | Torque `±1000` / `fwd_transform` | Road-tested (baseline) |
+| B | `BYD_HAN_DM_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (73) |
+| B | `BYD_HAN_EV_20` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (128) |
+| B | `BYD_TANG_DM` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (192) |
+| B | `BYD_TANG_DMI` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (174) |
+| B | `BYD_TANG_DMP` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (183) |
+| B | `BYD_SONG_PLUS_DMI_21` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (103/105) |
+| B | `BYD_SONG_PLUS_DMI_22` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (205) |
+| B | `BYD_SONG_PLUS_DMI_23` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (204) |
+| B | `BYD_SONG_PRO_DMI` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (101) |
+| B | `BYD_YUAN_PLUS_EV` | `0x316/0x318` (`byd_generic_pt.dbc`) | Torque `±300` / intercept & resend | Unique FP (91) |
+| C | `BYD_SEAL_23` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | Angle (`±3.0 Nm`) / intercept & resend | Unique FP (78) |
+| C | `BYD_SEAL_06_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | Angle (`±3.0 Nm`) / intercept & resend | Unique FP (131) |
+| C | `BYD_QIN_L_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | Angle (`±3.0 Nm`) / intercept & resend | Unique FP (130) |
+| C | `BYD_FRIGATE_07_DMI` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | Angle (`±3.0 Nm`) / intercept & resend | Unique FP (87) |
+| C | `BYD_TENGSHI_D9_22` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | Angle (`±3.0 Nm`) / intercept & resend | Unique FP (96) |
+| C | `BYD_TENGSHI_D9_24` | `0x1E2/0x1FC` (`byd_generic_pt.dbc`) | Angle (`±3.0 Nm`) / intercept & resend | Unique FP (92) |
 
-> 注：表格中“独立指纹 (N)”的 N 为该车型去重后 CAN 指纹包含的报文 ID 数量；目前 A 平台（`BYD_QIN_PLUS_DMI_21` 及同源驱逐舰 05）已实车测试并作为基线，其余 16 款 B/C 平台均为离线仿真校验、待封闭场地实车回归。
-- `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份雷达 DBC（`byd_tangdm_radar.dbc`）及模块化生成器 `opendbc/dbc/generator/byd/`
-- `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`：Panda 安全层与真实 C 编译单元测试
-- `harness/`：硬件无损线束制作指南、高清接线图与同源出图脚本（已实测基线：[21 款秦 PLUS DM-i 12 针](harness/plus_dm_i_openpilot.md)；实验版草稿：[21–23 唐 / 22–24 宋 Pro 16 针](harness/tang_songpro_16pin_openpilot.md)、[20–21 款汉 DM/EV 8 针](harness/han_20_21_8pin_openpilot.md)、[23 款宋 PLUS DM-i 8 针](harness/song_plus_dmi_23_8pin_openpilot.md)；开发规范见 [HARNESS_DEV_DOC.md](harness/HARNESS_DEV_DOC.md)）
-- `tests/` & `.github/workflows/ci.yml`：9 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
+> `Unique FP (N)` denotes the count of deduplicated CAN message IDs in that model's fingerprint. Only Platform A (`BYD_QIN_PLUS_DMI_21` and Destroyer 05) is road-tested; the 16 B/C platform configs are verified offline and await closed-course testing.
+
+---
+
+## 6. Non-Destructive Hardware Harnesses (`harness/`)
+
+Wiring guides (in Chinese), official Molex `CON2` 26-pin + `CON1` 5-pin mappings, and `3200×1860` diagrams are generated from a single verified Python source of truth ([generate_harness_diagrams.py](harness/scripts/generate_harness_diagrams.py)). See [HARNESS_DEV_DOC.md](harness/HARNESS_DEV_DOC.md) for the pinout normalization rules and audit history.
+
+| Vehicle Family | Connector | Status | Guide & Diagram |
+| :--- | :--- | :--- | :--- |
+| **Qin PLUS DM-i (2021)** | 12-pin (2×6) | Verified baseline (0-solder) | [Guide](harness/plus_dm_i_openpilot.md) · [Diagram](harness/秦PLUS_DMi_黑熊完整接线图_最终版.png) |
+| **Tang (21–23) / Song Pro (22–24)** | 16-pin (2×8) | Experimental draft (dual CAN1 options) | [Guide](harness/tang_songpro_16pin_openpilot.md) · [Diagram](harness/唐_宋Pro_16针_黑熊完整接线图_实验版.png) |
+| **Han DM/EV (20–21)** | 8-pin (2×4, `TE 1-1670456-2` / `Merc. 049540828`) | Experimental draft (verify key-off 0V) | [Guide](harness/han_20_21_8pin_openpilot.md) · [Diagram](harness/汉_20_21款_8针_黑熊完整接线图_实验版.png) |
+| **Song PLUS DM-i (23)** | 8-pin (2×4) | Experimental draft (verify `Wakeup` / `KL15` / resistance) | [Guide](harness/song_plus_dmi_23_8pin_openpilot.md) · [Diagram](harness/宋PLUS_DMi_23款_8针_黑熊完整接线图_实验版.png) |
+
+> Always verify vehicle-side and camera-side CAN termination resistance (`3↔5` vs `23↔25`) and complete the multimeter 3-step check before powering any experimental harness.
+
+---
+
+## 7. Repository Layout & Offline Self-Checks
+
+- `opendbc/car/byd/`: A/B/C platform control logic and 17 unique vehicle configs
+- `opendbc/dbc/`: 3 main DBC families (`byd_qzj05.dbc`, `byd_generic_pt.dbc`, official `byd_atto3.dbc`), 1 radar DBC (`byd_tangdm_radar.dbc`), and modular generator (`opendbc/dbc/generator/byd/`)
+- `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`: Panda safety layer and compiled C unit tests
+- `harness/`: Wiring guides, `3200×1860` diagrams, development spec, and single-source validator/renderer script
+- `tests/` & `.github/workflows/ci.yml`: 9 automated offline/CI checks (offline pass **does not** mean road-ready)
 
 ```bash
 python3 -m py_compile opendbc/car/byd/*.py
@@ -134,8 +169,11 @@ python3 tests/test_cross_verify.py
 python3 tests/test_e2e_closed_loop.py
 python3 tests/test_controller_state_machine.py
 python3 opendbc/dbc/generator/byd/generate.py --check
+python3 harness/scripts/generate_harness_diagrams.py --validate-only --verify-md
 ```
 
-## 开源协议与欢迎共建
+---
 
-本仓库采用 [MIT License](LICENSE) 开源。欢迎查看 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [MODELS.md](MODELS.md)，通过 Issue / PR 一起纠错与补充实车验证。
+## 8. License & Contributing
+
+Released under the [MIT License](LICENSE). Contributions, corrections, and real-vehicle verification logs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and [MODELS.md](MODELS.md).
