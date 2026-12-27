@@ -132,14 +132,16 @@
 
 ## 六、无损硬件线束指南（`harness/`）
 
-全部新车型线束均采用黑熊主板 `CON2`（Molex 26 针官方奇偶交错编号）与 `CON1`（5pin）统一规格，并由单源校验与渲染脚本 [generate_harness_diagrams.py](harness/scripts/generate_harness_diagrams.py) 自动校验并生成 `3200×1860` 高清接线图。开发规范与草图审计记录见 [HARNESS_DEV_DOC.md](harness/HARNESS_DEV_DOC.md)。
+全部车型线束均采用黑熊主板 `CON2`（Molex 26 针官方奇偶交错编号）与 `CON1`（5pin）统一规格，由单源校验与渲染脚本 [generate_harness_diagrams.py](harness/scripts/generate_harness_diagrams.py) 自动校验并生成 `3200×1860` 高清接线图。建议先看按 **3 大插头胶壳体系**整理的选型导航页 **[harness/README.md](harness/README.md)**（拆罩看颜色与针数 5 秒定位），开发规范与审计记录见 [HARNESS_DEV_DOC.md](harness/HARNESS_DEV_DOC.md)。
 
-| 车型族 | 接口规格 | 状态 | 指南与接线图 |
-| :--- | :--- | :--- | :--- |
-| **秦 PLUS DM-i（2021款）** | 12 针（2×6） | 已验证基线（0 焊点直压） | [指南](harness/plus_dm_i_openpilot.md) · [接线图](harness/秦PLUS_DMi_黑熊完整接线图_最终版.png) |
-| **唐（21–23款）/ 宋 Pro（22–24款）** | 16 针（2×8） | 实验版草稿（双 CAN1 方案） | [指南](harness/tang_songpro_16pin_openpilot.md) · [接线图](harness/唐_宋Pro_16针_黑熊完整接线图_实验版.png) |
-| **汉 DM/EV（20–21款）** | 8 针（2×4，`TE 1-1670456-2` / `Merc. 049540828`） | 实验版草稿（待测熄火 0V） | [指南](harness/han_20_21_8pin_openpilot.md) · [接线图](harness/汉_20_21款_8针_黑熊完整接线图_实验版.png) |
-| **宋 PLUS DM-i（23款）** | 8 针（2×4） | 实验版草稿（待测 `Wakeup`/`KL15`/阻值） | [指南](harness/song_plus_dmi_23_8pin_openpilot.md) · [接线图](harness/宋PLUS_DMi_23款_8针_黑熊完整接线图_实验版.png) |
+| 胶壳大类 | 车型与 Konik 编号 | 料号与默认跳线 | 状态 | 指南与接线图 |
+| :--- | :--- | :--- | :--- | :--- |
+| **A 类：黑色 8 针（奔驰/TE）** | **汉 DM/EV（20–21款）**（`BYD-1`） | `A0255458826` / `0495450828`，`3↔5` | 实验版草稿（待测熄火 0V） | [指南](harness/han_20_21_8pin_openpilot.md) · [接线图](harness/汉_20_21款_8针_黑熊完整接线图_实验版.png) |
+| **A 类：黑色 8 针（奔驰/TE）** | **元 PLUS / ATTO 3**（`BYD-2`） | 与汉同壳**异线序（严禁互插）**，`3↔5` | 实验版草稿（双源交叉核实） | [指南](harness/yuan_plus_atto3_8pin_openpilot.md) · [接线图](harness/元PLUS_ATTO3_8针_黑熊完整接线图_实验版.png) |
+| **B 类：白色 TE TH/.025** | **宋 PLUS DM-i（23款）**（`BYD-4`） | 8 针（`TE 1376352-1` / `1565804-2`），`23↔25` | 实验版草稿（待测 `Wakeup`/`KL15`/阻值） | [指南](harness/song_plus_dmi_23_8pin_openpilot.md) · [接线图](harness/宋PLUS_DMi_23款_8针_黑熊完整接线图_实验版.png) |
+| **B 类：白色 TE TH/.025** | **秦 PLUS DM-i（2021款）**（`BYD-5`） | 12 针（`TE 1318774-1` / `1565894-1`），`23↔25` | 已验证基线（0 焊点直压） | [指南](harness/plus_dm_i_openpilot.md) · [接线图](harness/秦PLUS_DMi_黑熊完整接线图_最终版.png) |
+| **B 类：白色 TE TH/.025** | **唐（21–23）/ 宋 Pro（22–24）**（`BYD-6`） | 16 针（`TE 1318386-1` / `1473410-1`），`3↔5` | 实验版草稿（双 CAN1 方案） | [指南](harness/tang_songpro_16pin_openpilot.md) · [接线图](harness/唐_宋Pro_16针_黑熊完整接线图_实验版.png) |
+| **C 类：黑/灰 12 针 MQS** | **待实车归属车型**（`BYD-3`） | 12 针 MQS（`8E0972112A`），`23↔25` | 登记待核实 | [开发规范](harness/HARNESS_DEV_DOC.md) |
 
 > 上车通电前务必拔开原车插头实测车身与摄像头侧终端电阻（`3↔5` 与 `23↔25` 二选一），并严格执行指南中的万用表 3 步必测。
 

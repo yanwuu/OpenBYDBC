@@ -132,14 +132,16 @@ All entries below have unique, non-duplicated CAN fingerprints (full details in 
 
 ## 6. Non-Destructive Hardware Harnesses (`harness/`)
 
-Wiring guides (in Chinese), official Molex `CON2` 26-pin + `CON1` 5-pin mappings, and `3200×1860` diagrams are generated from a single verified Python source of truth ([generate_harness_diagrams.py](harness/scripts/generate_harness_diagrams.py)). See [HARNESS_DEV_DOC.md](harness/HARNESS_DEV_DOC.md) for the pinout normalization rules and audit history.
+Wiring guides (in Chinese), official Molex `CON2` 26-pin + `CON1` 5-pin mappings, and `3200×1860` diagrams are generated from a single verified Python source of truth ([generate_harness_diagrams.py](harness/scripts/generate_harness_diagrams.py)). Start with the connector-family index in **[harness/README.md](harness/README.md)** (grouped into 3 physical connector families so owners can identify their harness by plug color and pin count in 5 seconds), and see [HARNESS_DEV_DOC.md](harness/HARNESS_DEV_DOC.md) for normalization rules and audit history.
 
-| Vehicle Family | Connector | Status | Guide & Diagram |
-| :--- | :--- | :--- | :--- |
-| **Qin PLUS DM-i (2021)** | 12-pin (2×6) | Verified baseline (0-solder) | [Guide](harness/plus_dm_i_openpilot.md) · [Diagram](harness/秦PLUS_DMi_黑熊完整接线图_最终版.png) |
-| **Tang (21–23) / Song Pro (22–24)** | 16-pin (2×8) | Experimental draft (dual CAN1 options) | [Guide](harness/tang_songpro_16pin_openpilot.md) · [Diagram](harness/唐_宋Pro_16针_黑熊完整接线图_实验版.png) |
-| **Han DM/EV (20–21)** | 8-pin (2×4, `TE 1-1670456-2` / `Merc. 049540828`) | Experimental draft (verify key-off 0V) | [Guide](harness/han_20_21_8pin_openpilot.md) · [Diagram](harness/汉_20_21款_8针_黑熊完整接线图_实验版.png) |
-| **Song PLUS DM-i (23)** | 8-pin (2×4) | Experimental draft (verify `Wakeup` / `KL15` / resistance) | [Guide](harness/song_plus_dmi_23_8pin_openpilot.md) · [Diagram](harness/宋PLUS_DMi_23款_8针_黑熊完整接线图_实验版.png) |
+| Family | Vehicle & Konik Ref | Connector & Default Jumper | Status | Guide & Diagram |
+| :--- | :--- | :--- | :--- | :--- |
+| **A: Black 8-pin (Merc./TE)** | **Han DM/EV (20–21)** (`BYD-1`) | 8-pin (`A0255458826` / `0495450828`), `3↔5` | Experimental draft (verify key-off 0V) | [Guide](harness/han_20_21_8pin_openpilot.md) · [Diagram](harness/汉_20_21款_8针_黑熊完整接线图_实验版.png) |
+| **A: Black 8-pin (Merc./TE)** | **Yuan PLUS / ATTO 3** (`BYD-2`) | 8-pin (same shell as Han, **different pinout!**), `3↔5` | Experimental draft (dual-source verified) | [Guide](harness/yuan_plus_atto3_8pin_openpilot.md) · [Diagram](harness/元PLUS_ATTO3_8针_黑熊完整接线图_实验版.png) |
+| **B: White TE TH/.025** | **Song PLUS DM-i (23)** (`BYD-4`) | 8-pin (`TE 1376352-1` / `1565804-2`), `23↔25` | Experimental draft (verify `Wakeup` / `KL15` / resistance) | [Guide](harness/song_plus_dmi_23_8pin_openpilot.md) · [Diagram](harness/宋PLUS_DMi_23款_8针_黑熊完整接线图_实验版.png) |
+| **B: White TE TH/.025** | **Qin PLUS DM-i (2021)** (`BYD-5`) | 12-pin (`TE 1318774-1` / `1565894-1`), `23↔25` | Verified baseline (0-solder) | [Guide](harness/plus_dm_i_openpilot.md) · [Diagram](harness/秦PLUS_DMi_黑熊完整接线图_最终版.png) |
+| **B: White TE TH/.025** | **Tang (21–23) / Song Pro (22–24)** (`BYD-6`) | 16-pin (`TE 1318386-1` / `1473410-1`), `3↔5` | Experimental draft (dual CAN1 options) | [Guide](harness/tang_songpro_16pin_openpilot.md) · [Diagram](harness/唐_宋Pro_16针_黑熊完整接线图_实验版.png) |
+| **C: Black/Gray 12-pin MQS** | **Pending attribution** (`BYD-3`) | 12-pin MQS (`8E0972112A`), `23↔25` | Logged, awaiting vehicle verification | [Dev Doc](harness/HARNESS_DEV_DOC.md) |
 
 > Always verify vehicle-side and camera-side CAN termination resistance (`3↔5` vs `23↔25`) and complete the multimeter 3-step check before powering any experimental harness.
 
