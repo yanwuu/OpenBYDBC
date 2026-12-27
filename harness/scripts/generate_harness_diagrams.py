@@ -312,32 +312,32 @@ def get_specs() -> List[dict]:
                 "4. 方案 A 上电后 CON1 5脚仍带 12V，不用务必退针或热缩绝缘；原车保险丝编号待补。",
             ],
         },
-        # 3. 23 款宋 PLUS DM-i (8-pin 2x4 vertical, confirmed male/female)
+        # 3. 23 款宋 PLUS DM-i (8-pin 2x4 vertical, confirmed with Konik BYD-4)
         {
             "id": "song_plus_dmi_23_8pin",
             "title": "23 款宋 PLUS DM-i 8 针 ↔ 黑熊 26 针 CON2 & 5pin CON1 接线图",
-            "badges": ["实验草稿版 · 公母头方向已确认", "Wakeup/KL15 接法 · 终端电阻待实测"],
-            "source_note": "核对依据：23款宋PLUS DM-i 8针电子草图（母头=车身 / 公头=镜头已确认） & 黑熊主板原理图（Sheet1）",
+            "badges": ["实验草稿版 · Konik BYD-4 已核实", "默认 23↔25 短接 · 注意 TE 反序印字"],
+            "source_note": "依据：23款宋PLUS草图 + Konik BYD-4 (TE 1376352-1 / 1565804-2) & 黑熊原理图",
             "md_file": "song_plus_dmi_23_8pin_openpilot.md",
             "png_file": "宋PLUS_DMi_23款_8针_黑熊完整接线图_实验版.png",
             "car_conn": {
-                "title": "母头 MPC（已确认：车身侧 / CAN0）",
-                "subtitle": "2×4 布局（对齐原电子草图，料号待实车核对）",
-                "latch_label": "母头 · 车身侧",
+                "title": "母头 MPC（大护套 TE 1565804-2 · 车身侧 / CAN0）",
+                "subtitle": "草图 1-8 映射（原厂 TE 公壳反序印字见中框，以对插孔位为准）",
+                "latch_label": "大护套 · 车身侧",
                 "rows": 4,
                 "cols": 2,
                 "layout": [
-                    [(5, "KL15电源", "p12v"), (1, "Heater预留", "empty")],
-                    [(6, "CAN1_H预留", "empty"), (2, "CAN1_L预留", "empty")],
-                    [(7, "CAN0_H", "can_h"), (3, "CAN0_L", "can_l")],
-                    [(8, "GND地", "gnd"), (4, "Wakeup", "ign")],
+                    [(5, "KL15(印8)", "p12v"), (1, "Heater空(4)", "empty")],
+                    [(6, "CAN1H空(7)", "empty"), (2, "CAN1L空(3)", "empty")],
+                    [(7, "CAN0H(印6)", "can_h"), (3, "CAN0L(印2)", "can_l")],
+                    [(8, "GND(印5)", "gnd"), (4, "Wakeup(印1)", "ign")],
                 ],
                 "mate_pairs": [(1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8)],
             },
             "mpc_conn": {
-                "title": "公头 MPC（已确认：摄像头侧 / CAN2）",
-                "subtitle": "2×4 镜像布局（对齐原电子草图，料号待实车核对）",
-                "latch_label": "公头 · 摄像头侧",
+                "title": "公头 MPC（小插头 TE 1376352-1 · 摄像头侧 / CAN2）",
+                "subtitle": "与 TE 1376352-1 本体模压 1-8 脚号一致",
+                "latch_label": "小插头 · 摄像头侧",
                 "rows": 4,
                 "cols": 2,
                 "layout": [
@@ -348,7 +348,7 @@ def get_specs() -> List[dict]:
                 ],
             },
             "wires": [
-                {"side": "car", "pin": 8, "con2": 1, "color": "gnd", "top_bypass": True, "label": "母头 8脚(GND) 直连 1脚 ↔ 板内直通 26脚"},
+                {"side": "car", "pin": 8, "con2": 1, "color": "gnd", "top_bypass": True, "label": "母头 8脚(GND/印5) 直连 1脚 ↔ 板内直通 26脚"},
                 {"side": "car", "pin": 4, "con2": 2, "color": "ign"},
                 {"side": "car", "pin": 7, "con2": 4, "color": "can_h"},
                 {"side": "car", "pin": 3, "con2": 6, "color": "can_l"},
@@ -361,57 +361,55 @@ def get_specs() -> List[dict]:
             ],
             "term_3_5": {
                 "shorted": False,
-                "title": "3/5 脚留空（待实测）",
+                "title": "3/5 脚留空（默认）",
                 "lines": [
-                    "原草图未画 3/5 短接线",
-                    "实测车身侧 3↔7 阻值：",
+                    "Konik BYD-4 默认 3/5 留空",
+                    "实测车身侧 3↔7 阻值复核：",
                     "• ≈60Ω → 保持 3/5 留空",
                     "• ≈120Ω → 改为短接 3↔5",
                 ],
             },
             "term_23_25": {
-                "shorted": False,
-                "title": "23/25 脚留空（待实测）",
+                "shorted": True,
+                "title": "23–25 脚短接（默认）",
                 "lines": [
-                    "原草图未画 23/25 短接线",
-                    "实测摄像头侧 3↔7 阻值：",
-                    "• 无穷大(∞) → 改为短接 23↔25",
-                    "• ≈120Ω → 保持 23/25 留空",
+                    "与 Konik BYD-4 一致（R7//R8=60Ω）",
+                    "实测摄像头侧 3↔7 阻值终判：",
+                    "• 无穷大(∞) → 保持 23↔25 短接",
+                    "• ≈120Ω → 改为断开 23/25",
                 ],
             },
             "mid_box": {
-                "title": "KL15 / Wakeup 供电与预留脚必核提示",
+                "title": "Konik BYD-4 核实 · TE 反序印字 & KL15 双方案",
                 "border": "#d97706",
                 "bg": "#fffbeb",
                 "title_color": "#b45309",
                 "lines": [
-                    "• 公母头方向已锁定：母头=车身侧，公头=摄像头侧",
-                    "• KL15 电源（5 脚 → 12/14）：接入黑熊 POWER_+12V 轨",
-                    "  （板内 12↔14 并联）；需查原车 KL15 保险丝安培数，",
-                    "  未确认余量前禁止直接经黑熊带大功率主机！",
-                    "• Wakeup（4 脚 → 2/16）：接入黑熊 IGN 网络；",
-                    "  上车前必测上电后有稳定 12V（触发 SBU2 点火检测），",
-                    "  并确认熄火后归零。",
-                    "• 预留脚：1(Heater)、2(CAN1_L)、6(CAN1_H) 原图全留空",
-                    "  （对应黑熊 8/10/18/20 留空），待核实实车是否空孔",
+                    "★ 车身侧 TE 1565804-2 反序印字（勿按母壳号盲数）：",
+                    "  母8(GND)↔印5 · 母4(IGN)↔印1 · 母7(H)↔印6 · 母3(L)↔印2",
+                    "• KL15(5脚/印8)双方案：方案一过 12/14(如图)；",
+                    "  方案二按 BYD-4 单线直通 PT1 绕过黑熊 12/14",
+                    "• Wakeup(4脚/印1→2/16)：必测上电12V、熄火0V",
+                    "★ 外壳命名口径与秦汉唐相反，认准车身/摄像头侧",
+                    "• 1/2/6 脚预留空孔；BYD-4 156804-2 实为 1565804-2",
                 ],
             },
-            "legend_extra": "红实线为 KL15 接 12/14（板内并联）；1/2/6 为原图预留空脚，未接线",
+            "legend_extra": "红实线为方案一 KL15 过 12/14；方案二按 Konik BYD-4 用单线直通 PT1 绕过黑熊",
             "table_rows": [
-                ("1 脚", "POWER_GND", "母头 8 脚（GND）", "1 对 1 直压；板内 1↔26 直通"),
-                ("2 脚", "IGN", "母头 4 脚（Wakeup）", "必测上电 12V 可触发 SBU2，熄火 0V"),
-                ("3 / 5 脚", "CAN0 电阻", "默认留空（待测）", "实测车身 3↔7：120Ω 则短，60Ω 则留空"),
-                ("4 脚", "CAN0_H", "母头 7 脚（CAN0_H）", "必须断开（不可通公头 7 脚）"),
-                ("6 脚", "CAN0_L", "母头 3 脚（CAN0_L）", "必须断开（不可通公头 3 脚）"),
-                ("8 / 10 脚", "CAN1_H / L", "预留（留空）", "原图 2/6 脚标预留，待核实是否空孔"),
-                ("12 脚", "POWER_+12V", "母头 5 脚（KL15）", "板内 12↔14 并联；待查 KL15 保险丝余量"),
-                ("14 脚", "POWER_+12V", "公头 5 脚（KL15）", "板内 12↔14 并联给摄像头供 KL15"),
+                ("1 脚", "POWER_GND", "母头 8 脚（TE印5）", "1 对 1 直压；板内 1↔26 直通"),
+                ("2 脚", "IGN", "母头 4 脚（TE印1）", "必测上电 12V 可触发 SBU2，熄火 0V"),
+                ("3 / 5 脚", "CAN0 电阻", "默认留空（待测）", "BYD-4 留空；车身 120Ω 则改短接"),
+                ("4 脚", "CAN0_H", "母头 7 脚（TE印6）", "必须断开（不可通公头 7 脚）"),
+                ("6 脚", "CAN0_L", "母头 3 脚（TE印2）", "必须断开（不可通公头 3 脚）"),
+                ("8 / 10 脚", "CAN1_H / L", "预留（留空）", "原图 2/6 脚标预留，BYD-4 留空"),
+                ("12 脚", "POWER_+12V", "方案一母5（TE印8）", "方案二按 BYD-4 改 PT1 单线直通绕过"),
+                ("14 脚", "POWER_+12V", "方案一公5（KL15）", "方案一板内 12↔14 并联；方案二留空"),
                 ("16 脚", "IGN", "公头 4 脚（Wakeup）", "经板内 2↔16 传至摄像头"),
                 ("18 / 20 脚", "CAN1_H / L", "预留（留空）", "原图 2/6 脚标预留"),
                 ("22 脚", "CAN2_H", "公头 7 脚（CAN0_H）", "必须断开（不可通母头 7 脚）"),
                 ("24 脚", "CAN2_L", "公头 3 脚（CAN0_L）", "必须断开（不可通母头 3 脚）"),
                 ("26 脚", "POWER_GND", "公头 8 脚（GND）", "1 对 1 直压；经 1↔26 给摄像头共地"),
-                ("23 / 25 脚", "CAN2 电阻", "默认留空（待测）", "实测镜头 3↔7：∞ 则短，120Ω 则留空"),
+                ("23 / 25 脚", "CAN2 电阻", "默认短接（BYD-4）", "R7//R8=60Ω；镜头实测 120Ω 则断开"),
             ],
             "md_checks": {
                 1: "8", 2: "4", 4: "7", 6: "3", 12: "5",
@@ -420,13 +418,245 @@ def get_specs() -> List[dict]:
             "multimeter_steps": [
                 ("① 绝缘防短", "未插黑熊/未插车时，测 12/14(KL15)、2/16(Wakeup) 对 1/26(GND) 阻值 → 必须无穷大（不蜂鸣）。"),
                 ("② 底盘断开", "母头 7↔公头 7、母头 3↔公头 3 必须完全不导通；母头 7/3 唯一通 4/6，公头 7/3 唯一通 22/24。"),
-                ("③ 电压与阻值", "必测 Wakeup 上电稳定 12V 且熄火 0V；必测车身与镜头 3↔7 阻值按二选一规则决定 3↔5 或 23↔25；插黑熊(断电)复测直通；上电插主机前测 CON1 4脚=5V、5脚=12V。"),
+                ("③ 电压与阻值", "必测 Wakeup 上电稳定 12V 且熄火 0V；确认 23↔25 短接(0Ω)、3↔5 断开并实测 3↔7 阻值终判；插黑熊(断电)复测直通；上电插主机前测 CON1 4脚=5V、5脚=12V。"),
             ],
             "safety_banner": [
-                "1. 原草图 3/5 与 23/25 均留空，上车前必测车身与镜头 3↔7 阻值并按二选一规则补短，避免缺终端电阻报故障！",
-                "2. KL15 接 12/14 时上电后 CON1 5脚带 12V，不用务必退针或热缩绝缘；未核实 KL15 保险丝余量前勿直带主机。",
-                "3. 26 针 CON2 压线必须以胶壳本体 1 号脚三角标与 PCB 丝印为准，谨防奇偶排颠倒短路！",
-                "4. 1(Heater)、2/6(CAN1) 实车孔位状态与原车 8 针胶壳/端子料号尚待实物核对。",
+                "1. 【TE 反序印字】车身侧 TE 1565804-2 模压号与摄像头侧 TE 1376352-1 反序（8↔5/4↔1/7↔6/3↔2/5↔8），压线必先对插核孔！",
+                "2. 【终端电阻】已按 Konik BYD-4 设为默认 23↔25 短接，上车前仍须实测车身与镜头 3↔7 阻值终判！",
+                "3. 【供电安全】方案一 KL15 接 12/14 后 CON1 5脚带 12V，不用务必退针绝缘；方案二可按 BYD-4 改 PT1 单线直通隔离原车 KL15。",
+                "4. 【防反与口径】26 针 CON2 以胶壳 1 号脚三角标为准；本图外壳称呼与秦/汉/唐相反，请认准车身侧 / 摄像头侧。",
+            ],
+        },
+        # 4. 2021 秦 PLUS DM-i (12-pin 2x6, TE 1318774-1)
+        {
+            "id": "qin_plus_dmi_12pin",
+            "title": "秦 PLUS DM-i 12 针 ↔ 黑熊 26 针 CON2 & 5pin CON1 接线图",
+            "badges": ["0焊点直压 · 1对1过桥", "已核对公母背面镜像"],
+            "source_note": "依据：2021款秦PLUS原厂电路图（TE 1318774-1）& 黑熊原理图",
+            "md_file": "plus_dm_i_openpilot.md",
+            "png_file": "秦PLUS_DMi_黑熊完整接线图_最终版.png",
+            "car_conn": {
+                "title": "公头背面（大护套公针 · 插原车 P13 线束 / 车身侧）",
+                "subtitle": "背面出线视角（1-6排朝上，卡扣朝上；左→右 1..6 / 7..12）",
+                "latch_label": "▲ 卡扣朝上",
+                "rows": 2,
+                "cols": 6,
+                "layout": [
+                    [(1, "空", "empty"), (2, "空", "empty"), (3, "空", "empty"),
+                     (4, "空", "empty"), (5, "底盘H", "can_h"), (6, "雷达H", "can1_h")],
+                    [(7, "IG1/IGN", "ign"), (8, "空", "empty"), (9, "空", "empty"),
+                     (10, "GND", "gnd"), (11, "底盘L", "can_l"), (12, "雷达L", "can1_l")],
+                ],
+                "mate_pairs": [(5, 5), (6, 6), (7, 7), (10, 10), (11, 11), (12, 12)],
+            },
+            "mpc_conn": {
+                "title": "母头背面（TE 1318774-1 · 插原车 MPC 摄像头）",
+                "subtitle": "背面出线视角（1-6排朝上，卡扣朝上；左→右 6..1 / 12..7，与公头镜像）",
+                "latch_label": "▲ 卡扣朝上",
+                "rows": 2,
+                "cols": 6,
+                "layout": [
+                    [(6, "雷达H", "can1_h"), (5, "底盘H", "can_h"), (4, "空", "empty"),
+                     (3, "空", "empty"), (2, "空", "empty"), (1, "空", "empty")],
+                    [(12, "雷达L", "can1_l"), (11, "底盘L", "can_l"), (10, "GND", "gnd"),
+                     (9, "空", "empty"), (8, "空", "empty"), (7, "IG1/IGN", "ign")],
+                ],
+            },
+            "wires": [
+                {"side": "car", "pin": 10, "con2": 1, "color": "gnd", "top_bypass": True, "label": "公头 10脚(GND) 直连 1脚 ↔ 板内直通 26脚"},
+                {"side": "car", "pin": 7, "con2": 2, "color": "ign"},
+                {"side": "car", "pin": 5, "con2": 4, "color": "can_h"},
+                {"side": "car", "pin": 11, "con2": 6, "color": "can_l"},
+                {"side": "car", "pin": 6, "con2": 8, "color": "can1_h"},
+                {"side": "car", "pin": 12, "con2": 10, "color": "can1_l"},
+                {"side": "mpc", "pin": 7, "con2": 16, "color": "ign"},
+                {"side": "mpc", "pin": 6, "con2": 18, "color": "can1_h"},
+                {"side": "mpc", "pin": 12, "con2": 20, "color": "can1_l"},
+                {"side": "mpc", "pin": 5, "con2": 22, "color": "can_h"},
+                {"side": "mpc", "pin": 11, "con2": 24, "color": "can_l"},
+                {"side": "mpc", "pin": 10, "con2": 26, "color": "gnd"},
+            ],
+            "term_3_5": {
+                "shorted": False,
+                "title": "3/5 脚保持留空",
+                "lines": [
+                    "秦 PLUS 车身侧底盘网自带 60Ω",
+                    "短接会并入 R1_1 (120Ω)",
+                    "将总线阻值拉低至 40Ω 引发报错",
+                    "※ 切勿短接 3/5 脚",
+                ],
+            },
+            "term_23_25": {
+                "shorted": True,
+                "title": "23–25 脚短接（默认）",
+                "lines": [
+                    "板载 R7 (120Ω) 常驻接 CAN2",
+                    "短接并联 R8 (120Ω) = 60Ω",
+                    "※ 若实测摄像头自带 120Ω 则断开",
+                    "   （仅留 R7 与摄像头内阻并联成 60Ω）",
+                ],
+            },
+            "mid_box": {
+                "title": "+12V 常电（可选接线 · 供主机时必接）",
+                "border": "#dc2626",
+                "bg": "#fef2f2",
+                "title_color": "#b91c1c",
+                "lines": [
+                    "• 方案 A（仅用黑熊）：",
+                    "  12/14 脚留空，IGN 经 CR1 自动给黑熊供电",
+                    "• 方案 B（黑熊带主机）：",
+                    "  接顶棚 P15 2脚蓝/红(L/R) 常电 (IF11 7.5A)",
+                    "  或 OBD 16脚常电 (IF04 10A)",
+                    "★ 注意区分 P15 1脚红/蓝 IG1 与 2脚蓝/红常电！",
+                    "• 12 脚与 14 脚板内并联，接其一即可",
+                    "★ 公母按金属端子命名，核对时认准车身侧/MPC 侧",
+                ],
+            },
+            "legend_extra": "原车 P13 底盘网(5/11)与雷达网(6/12)均为粉红+紫双绞线，严禁按颜色盲接",
+            "table_rows": [
+                ("1 脚", "POWER_GND", "公头 10 脚（黑 B）", "1 对 1 直压；与 26 脚板内铺铜直通（0 焊点）"),
+                ("2 脚", "IGN", "公头 7 脚（红黄 R/Y）", "1 对 1 直压；经 CR1 自动给黑熊供电，与 16 脚直通"),
+                ("3 / 5 脚", "CAN0 电阻", "留空", "车身侧底盘网自带 60Ω，切勿短接"),
+                ("4 脚", "CAN0_H", "公头 5 脚（粉红 P）", "必须断开（不可通母头 5 脚）"),
+                ("6 脚", "CAN0_L", "公头 11 脚（紫 V）", "必须断开（不可通母头 11 脚）"),
+                ("8 / 10 脚", "CAN1_H / L", "公头 6 / 12 脚（粉/紫）", "雷达子网（板内 8↔18、10↔20 直通供 CAN1 监听）"),
+                ("12 / 14 脚", "POWER_+12V", "可选 / 不接 12 针", "仅用黑熊留空；带主机接 P15 2脚蓝/红(IF11)或 OBD 16脚"),
+                ("16 脚", "IGN", "母头 7 脚（摄像头）", "1 对 1 直压；经板内 2↔16 给摄像头供 IG1 电"),
+                ("18 / 20 脚", "CAN1_H / L", "母头 6 / 12 脚（摄像头）", "与 8/10 组成串接监听；纯横向不读雷达可四脚留空"),
+                ("22 脚", "CAN2_H", "母头 5 脚（摄像头）", "必须断开（不可通公头 5 脚）"),
+                ("24 脚", "CAN2_L", "母头 11 脚（摄像头）", "必须断开（不可通公头 11 脚）"),
+                ("26 脚", "POWER_GND", "母头 10 脚（摄像头）", "1 对 1 直压；经板内 1↔26 给摄像头提供共地"),
+                ("23 / 25 脚", "CAN2 电阻", "两脚短接", "并联板载 R7+R8（120Ω×2 = 60Ω）；镜头自带 120Ω 则断开"),
+                ("7~21 奇", "板内直通", "全部留空", "7-21 / 9-19 / 11-17 / 13-15 备用直通通道"),
+            ],
+            "md_checks": {
+                1: "10", 2: "7", 4: "5", 6: "11", 8: "6", 10: "12",
+                16: "7", 18: "6", 20: "12", 22: "5", 24: "11", 26: "10",
+            },
+            "multimeter_steps": [
+                ("① 绝缘防短", "未插黑熊/未插车时，测 12/14(+12V)、2/16(IGN) 对 1/26(GND) 阻值 → 必须无穷大（不蜂鸣）。"),
+                ("② 底盘断开", "公头 5↔母头 5、公头 11↔母头 11 必须完全不导通；公头 5/11 唯一通 4/6，母头 5/11 唯一通 22/24。"),
+                ("③ 逐脚与上电", "未插黑熊测 1 对 1 唯一导通（公 10/7/6/12↔1/2/8/10，母 7/6/12/10↔16/18/20/26），23↔25 导通(0Ω)、3↔5 断开；插黑熊(断电)复测 6 路直通；上电插主机前实测 CON1 4脚=5V、5脚=12V。"),
+            ],
+            "safety_banner": [
+                "1. 原车 P13 底盘网(5/11)与雷达网(6/12)均为“粉红+紫”线，严禁按颜色盲接，务必按胶壳本体压印脚号核对！",
+                "2. 公母称呼按金属端子命名（公头=大护套车身侧、母头=TE 1318774-1 摄像头侧）；已核对背面出线视角左右镜像关系（公头左→右 1..6，母头左→右 6..1）。",
+                "3. 26 针 CON2 压线以胶壳本体 1 号脚三角标为准，防奇偶排压反！",
+                "4. 用黑熊给主机供电须接 P15 2脚蓝/红常电(IF11 7.5A)或 OBD 16脚(IF04 10A)，严禁让主机大电流走 P13 7脚(UF39 仅 5A)！",
+            ],
+        },
+        # 5. 元 PLUS / ATTO 3 (8-pin 2x4, Konik BYD-2 + comma.ai Template_Harness BYD ATTO3)
+        {
+            "id": "yuan_plus_atto3_8pin",
+            "title": "元 PLUS / ATTO 3 8 针 ↔ 黑熊 26 针 CON2 & 5pin CON1 接线图",
+            "badges": ["实验草稿版 · 双源交叉核实", "默认 3↔5 短接 · 切勿与汉8针混用"],
+            "source_note": "依据：comma.ai BYD ATTO3 官方模板 + Konik BYD-2 (A0255458826 / 0495450828) & 黑熊原理图",
+            "md_file": "yuan_plus_atto3_8pin_openpilot.md",
+            "png_file": "元PLUS_ATTO3_8针_黑熊完整接线图_实验版.png",
+            "car_conn": {
+                "title": "CAR 端 8 针公头（Merc. 0495450828 · 车身侧）",
+                "subtitle": "TE 1-1355211-2 · 统一背面出线视角（卡扣朝上，左→右 1..4 / 5..8）",
+                "latch_label": "▲ 卡扣朝上",
+                "rows": 2,
+                "cols": 4,
+                "layout": [
+                    [(1, "GND", "gnd"), (2, "IG1/IGN", "ign"), (3, "私CAN_H", "can1_h"), (4, "底盘CAN_H", "can_h")],
+                    [(5, "空", "empty"), (6, "空", "empty"), (7, "私CAN_L", "can1_l"), (8, "底盘CAN_L", "can_l")],
+                ],
+                "mate_pairs": [(1, 1), (2, 2), (3, 3), (4, 4), (7, 7), (8, 8)],
+            },
+            "mpc_conn": {
+                "title": "MPC 端 8 针母头（Merc. A0255458826 · 摄像头侧）",
+                "subtitle": "TE 1-1670459-2 · 统一背面出线视角（卡扣朝上，与 CAR 水平镜像）",
+                "latch_label": "▲ 卡扣朝上",
+                "rows": 2,
+                "cols": 4,
+                "layout": [
+                    [(4, "底盘CAN_H", "can_h"), (3, "私CAN_H", "can1_h"), (2, "IG1/IGN", "ign"), (1, "GND", "gnd")],
+                    [(8, "底盘CAN_L", "can_l"), (7, "私CAN_L", "can1_l"), (6, "空", "empty"), (5, "空", "empty")],
+                ],
+            },
+            "wires": [
+                {"side": "car", "pin": 1, "con2": 1, "color": "gnd", "top_bypass": True, "label": "CAR 1脚(GND) 直连 1脚 ↔ 板内直通 26脚"},
+                {"side": "car", "pin": 2, "con2": 2, "color": "ign"},
+                {"side": "car", "pin": 4, "con2": 4, "color": "can_h"},
+                {"side": "car", "pin": 8, "con2": 6, "color": "can_l"},
+                {"side": "car", "pin": 3, "con2": 8, "color": "can1_h", "dashed": True},
+                {"side": "car", "pin": 7, "con2": 10, "color": "can1_l", "dashed": True},
+                {"side": "mpc", "pin": 2, "con2": 16, "color": "ign"},
+                {"side": "mpc", "pin": 3, "con2": 18, "color": "can1_h", "dashed": True},
+                {"side": "mpc", "pin": 7, "con2": 20, "color": "can1_l", "dashed": True},
+                {"side": "mpc", "pin": 4, "con2": 22, "color": "can_h"},
+                {"side": "mpc", "pin": 8, "con2": 24, "color": "can_l"},
+                {"side": "mpc", "pin": 1, "con2": 26, "color": "gnd"},
+            ],
+            "term_3_5": {
+                "shorted": True,
+                "title": "3–5 脚短接（默认）",
+                "lines": [
+                    "Konik BYD-2 默认短接 3↔5 脚",
+                    "并入 R1_1 (120Ω) 供车身侧 CAN0",
+                    "※ 若实测车身 4↔8 ≈60Ω 且镜头∞",
+                    "   则改为断开 3/5、短接 23/25",
+                ],
+            },
+            "term_23_25": {
+                "shorted": False,
+                "title": "23/25 脚留空（默认）",
+                "lines": [
+                    "Konik BYD-2 默认未短 23/25",
+                    "K1 吸合后板载 R7 (120Ω) 常驻",
+                    "※ 实测镜头 4↔8 无内阻(∞)时短接",
+                    "   R7 // R8 = 60Ω",
+                ],
+            },
+            "mid_box": {
+                "title": "私有 CAN(3/7) 双方案 & 防混用警示",
+                "border": "#dc2626",
+                "bg": "#fef2f2",
+                "title_color": "#b91c1c",
+                "lines": [
+                    "★ 严禁与 20-21 款汉 8 针混用（同胶壳不同线序）：",
+                    "  元PLUS 底盘=4/8、点火=2、私CAN=3/7（仅1脚GND相同）",
+                    "• 方案一（0焊点监听版 · 如图虚线）：",
+                    "  CAR 3/7 → 8/10，MPC 3/7 → 18/20，板内直通监听",
+                    "• 方案二（Konik BYD-2 直通版）：",
+                    "  线束直连 CAR 3↔MPC 3、7↔7，8/10/18/20 留空",
+                    "• 端子与汉通用：母 TE 2298132-1 / 公 TE 1-928918-1",
+                    "• +12V(12/14)：方案 A 留空；带主机另接常电",
+                ],
+            },
+            "legend_extra": "虚线蓝/灰为方案一(板内直通监听)；方案二按 Konik BYD-2 直接将 3↔3、7↔7 点对点直连",
+            "table_rows": [
+                ("1 脚", "POWER_GND", "CAR 1 脚（GND）", "1 对 1 直压；板内 1↔26 直通"),
+                ("2 脚", "IGN", "CAR 2 脚（IG1）", "1 对 1 直压；经 CR1 供电，板内 2↔16"),
+                ("3 / 5 脚", "CAN0 电阻", "默认短接", "BYD-2 短接 3↔5；车身 60Ω 则断开"),
+                ("4 脚", "CAN0_H", "CAR 4 脚（底盘H）", "必须断开（不可通 MPC 4 脚）"),
+                ("6 脚", "CAN0_L", "CAR 8 脚（底盘L）", "必须断开（不可通 MPC 8 脚）"),
+                ("8 / 10 脚", "CAN1_H / L", "方案一 CAR 3/7", "方案二按 BYD-2 改 3↔3/7↔7 线束直通"),
+                ("12 / 14 脚", "POWER_+12V", "可选 / 留空", "仅黑熊留空；带主机另接常电（待查保险丝）"),
+                ("16 脚", "IGN", "MPC 2 脚（IG1）", "1 对 1 直压；经 2↔16 给摄像头供 IG1"),
+                ("18 / 20 脚", "CAN1_H / L", "方案一 MPC 3/7", "方案一板内直通监听；方案二留空"),
+                ("22 脚", "CAN2_H", "MPC 4 脚（底盘H）", "必须断开（不可通 CAR 4 脚）"),
+                ("24 脚", "CAN2_L", "MPC 8 脚（底盘L）", "必须断开（不可通 CAR 8 脚）"),
+                ("26 脚", "POWER_GND", "MPC 1 脚（GND）", "1 对 1 直压；经 1↔26 给摄像头共地"),
+                ("23 / 25 脚", "CAN2 电阻", "默认留空", "若实测镜头 4↔8 ∞ 且车身 60Ω 则短接"),
+                ("7~21 奇", "板内直通", "全部留空", "7-21 / 9-19 / 11-17 / 13-15 备用"),
+            ],
+            "md_checks": {
+                1: "1", 2: "2", 4: "4", 6: "8", 8: "3", 10: "7",
+                16: "2", 18: "3", 20: "7", 22: "4", 24: "8", 26: "1",
+            },
+            "multimeter_steps": [
+                ("① 绝缘防短", "未插黑熊/未插车时，测 12/14(+12V)、2/16(IGN) 对 1/26(GND) 阻值 → 必须无穷大（不蜂鸣）。"),
+                ("② 底盘断开", "CAR 4↔MPC 4、CAR 8↔MPC 8 必须完全不导通；CAR 4/8 唯一通 4/6，MPC 4/8 唯一通 22/24。"),
+                ("③ 导通与阻值", "确认 3/7 私 CAN 直通（方案一插黑熊后通，方案二直接 0Ω）；测 3↔5 短接(0Ω)、23↔25 断开并实测 4↔8 阻值终判；上电插主机前测 CON1 4脚=5V、5脚=12V。"),
+            ],
+            "safety_banner": [
+                "1. 【严禁混用】元 PLUS 与 20-21 汉同为 8 针奔驰/TE 胶壳但线序完全不同（元PLUS 底盘=4/8、点火=2、私CAN=3/7），严禁互插！",
+                "2. 【私有 CAN】3/7 脚必须保持直通（方案一走黑熊 8/10↔18/20，方案二按 BYD-2 直接对连），切勿断开！",
+                "3. 【终端电阻】默认按 Konik BYD-2 短接 3↔5，上车前必测车身与镜头 4↔8 阻值终判！",
+                "4. 【防反与带电】26 针 CON2 以胶壳 1 号脚三角标为准；方案 A 上电后 CON1 5脚仍带 12V，不用务必退针或热缩绝缘！",
             ],
         },
     ]
@@ -499,6 +729,15 @@ def validate_specs(specs: List[dict]) -> None:
                 assert sig_col == "can1_l"
             else:
                 raise AssertionError(f"{sid}: unexpected wire on CON2 {c2} ({net})")
+
+        # Strict mirror-symmetry check for Qin PLUS 12-pin (same physical pin numbers on both housings)
+        if sid == "qin_plus_dmi_12pin":
+            cols = s["car_conn"]["cols"]
+            for r in range(s["car_conn"]["rows"]):
+                for c in range(cols):
+                    assert s["car_conn"]["layout"][r][c][0] == s["mpc_conn"]["layout"][r][cols - 1 - c][0], (
+                        f"{sid}: rear-view mirror mismatch at row {r} col {c}"
+                    )
 
         # Strict CAN0 / CAN2 separation
         assert set(can0_pins) == {"H", "L"} and set(can2_pins) == {"H", "L"}, f"{sid}: missing CAN0/CAN2"
@@ -768,9 +1007,17 @@ def build_svg(spec: dict) -> str:
                 f'L 8,18 L 604,18 L 604,{ty:.1f} L {tx:.1f},{ty:.1f}" '
                 f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"/>'
             )
-        elif spec["id"] == "han_20_21_8pin":
+        elif spec["id"] in ("han_20_21_8pin", "yuan_plus_atto3_8pin"):
             parts.append(
                 f'<path d="M {cx - 28:.1f},{cy:.1f} L 7,{cy:.1f} L 7,18 L 604,18 L 604,{ty:.1f} L {tx:.1f},{ty:.1f}" '
+                f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"/>'
+            )
+        elif spec["id"] == "qin_plus_dmi_12pin":
+            # CAR pin 10 (bottom row col 4) -> exit UP into row gap, LEFT around housing, up to y=18, across to CON2 pin 1
+            gy_gnd = car_gap_top + 4.0
+            parts.append(
+                f'<path d="M {cx:.1f},{cy - 21:.1f} L {cx:.1f},{gy_gnd:.1f} L 7,{gy_gnd:.1f} '
+                f'L 7,18 L 604,18 L 604,{ty:.1f} L {tx:.1f},{ty:.1f}" '
                 f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"/>'
             )
         else:
@@ -795,9 +1042,10 @@ def build_svg(spec: dict) -> str:
         lx = car_lanes[idx]
         col = COLORS[w["color"]]
         dash = ' stroke-dasharray="5,3"' if w.get("dashed") else ""
-        if spec["id"] == "han_20_21_8pin":
+        if spec["id"] in ("han_20_21_8pin", "yuan_plus_atto3_8pin"):
             if w["pin"] in (2, 3, 4):
-                gy = car_gap_top + 4.5 + idx * 5.2
+                top_slot = {4: 0, 3: 1, 2: 2}[w["pin"]]
+                gy = car_gap_top + 4.5 + top_slot * 5.2
                 parts.append(
                     f'<path d="M {cx:.1f},{cy + 21:.1f} L {cx:.1f},{gy:.1f} '
                     f'L {lx:.1f},{gy:.1f} L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
@@ -805,7 +1053,25 @@ def build_svg(spec: dict) -> str:
                 )
             else:
                 # bottom row pins 7, 8 exit DOWN below CAR box
-                by = car_y + car_h + 7 + (idx - 3) * 6.5
+                bot_slot = {8: 0, 7: 1}[w["pin"]]
+                by = car_y + car_h + 7 + bot_slot * 6.5
+                parts.append(
+                    f'<path d="M {cx:.1f},{cy + 21:.1f} L {cx:.1f},{by:.1f} '
+                    f'L {lx:.1f},{by:.1f} L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
+                    f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"{dash}/>'
+                )
+        elif spec["id"] == "qin_plus_dmi_12pin":
+            if w["pin"] in (5, 6):
+                gy = car_gap_top + (9.5 if w["pin"] == 5 else 15.5)
+                parts.append(
+                    f'<path d="M {cx:.1f},{cy + 21:.1f} L {cx:.1f},{gy:.1f} '
+                    f'L {lx:.1f},{gy:.1f} L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
+                    f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"{dash}/>'
+                )
+            else:
+                # bottom row pins 7 (col 1), 11 (col 5), 12 (col 6) exit BELOW CAR box
+                by_slot = {7: 6.0, 11: 12.0, 12: 18.0}
+                by = car_y + car_h + by_slot[w["pin"]]
                 parts.append(
                     f'<path d="M {cx:.1f},{cy + 21:.1f} L {cx:.1f},{by:.1f} '
                     f'L {lx:.1f},{by:.1f} L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
@@ -859,7 +1125,7 @@ def build_svg(spec: dict) -> str:
         lx = mpc_lanes[len(mpc_wires) - 1 - idx]
         col = COLORS[w["color"]]
         dash = ' stroke-dasharray="5,3"' if w.get("dashed") else ""
-        if spec["id"] == "han_20_21_8pin":
+        if spec["id"] in ("han_20_21_8pin", "yuan_plus_atto3_8pin"):
             if w["pin"] in (1, 2, 3, 4):
                 # Exit strictly inside horizontal gap between row 0 and row 1 (ZERO overlap with title or cells!)
                 gy = mpc_gap_top + 2.5 + (idx - 2) * 4.8 if idx >= 2 else mpc_gap_top + 2.5
@@ -874,6 +1140,30 @@ def build_svg(spec: dict) -> str:
             else:
                 # Bottom row pins 7, 8 exit strictly BELOW MPC box
                 by = mpc_y + mpc_h + 7 + (0 if w["pin"] == 7 else 6.5)
+                parts.append(
+                    f'<path d="M {cx:.1f},{cy + 21:.1f} L {cx:.1f},{by:.1f} '
+                    f'L {lx:.1f},{by:.1f} L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
+                    f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"{dash}/>'
+                )
+        elif spec["id"] == "qin_plus_dmi_12pin":
+            if w["pin"] in (6, 5):
+                gy = mpc_gap_top + (6.5 if w["pin"] == 6 else 13.5)
+                parts.append(
+                    f'<path d="M {cx:.1f},{cy + 21:.1f} L {cx:.1f},{gy:.1f} '
+                    f'L {lx:.1f},{gy:.1f} L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
+                    f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"{dash}/>'
+                )
+            elif w["pin"] == 7:
+                # bottom row rightmost cell exits straight RIGHT to its lane
+                parts.append(
+                    f'<path d="M {rx:.1f},{cy:.1f} L {lx:.1f},{cy:.1f} '
+                    f'L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
+                    f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"{dash}/>'
+                )
+            else:
+                # bottom row pins 12 (col 1), 11 (col 2), 10 (col 3) exit BELOW MPC box
+                by_slot = {12: 6.0, 11: 12.0, 10: 18.0}
+                by = mpc_y + mpc_h + by_slot[w["pin"]]
                 parts.append(
                     f'<path d="M {cx:.1f},{cy + 21:.1f} L {cx:.1f},{by:.1f} '
                     f'L {lx:.1f},{by:.1f} L {lx:.1f},{ty:.1f} L {tx:.1f},{ty:.1f}" '
@@ -918,6 +1208,20 @@ def build_svg(spec: dict) -> str:
                     f'fill="none" stroke="{col}" stroke-width="2.0" stroke-linejoin="round"{dash}/>'
                 )
         parts.append(f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="3" fill="{col}"/>')
+
+    # Optional +12V dashed callout arrows for Qin PLUS 12-pin (clear horizontal band at CON2 pins 12 & 14)
+    if spec["id"] == "qin_plus_dmi_12pin":
+        mx = mb_x + mb_w
+        for p12_pin, p12_lbl in [(12, "+12V常电"), (14, "+12V(并联)")]:
+            tx, ty = _con2_pin_xy(p12_pin)
+            parts.append(
+                f'<line x1="{mx:.1f}" y1="{ty:.1f}" x2="{tx - 4:.1f}" y2="{ty:.1f}" '
+                f'stroke="{COLORS["p12v"]}" stroke-width="1.8" stroke-dasharray="5,3"/>'
+                f'<polygon points="{tx - 1:.1f},{ty:.1f} {tx - 8:.1f},{ty - 3.5:.1f} {tx - 8:.1f},{ty + 3.5:.1f}" '
+                f'fill="{COLORS["p12v"]}"/>'
+                f'<text x="{(mx + tx)/2 - 14:.1f}" y="{ty - 5:.1f}" font-size="7.8" font-weight="700" '
+                f'fill="{COLORS["p12v"]}" text-anchor="middle">{p12_lbl}</text>'
+            )
 
     # Termination 3/5 box (top-right inside SVG)
     t35 = spec["term_3_5"]
@@ -1234,6 +1538,7 @@ def main() -> int:
     ap.add_argument("--validate-only", action="store_true")
     ap.add_argument("--verify-md", action="store_true")
     ap.add_argument("--render", action="store_true")
+    ap.add_argument("--only", help="Only render the specified harness spec id")
     args = ap.parse_args()
 
     specs = get_specs()
@@ -1241,7 +1546,10 @@ def main() -> int:
     if args.verify_md:
         verify_markdown_tables(specs)
     if args.render:
-        for s in specs:
+        targets = [s for s in specs if not args.only or s["id"] == args.only]
+        if args.only and not targets:
+            raise ValueError(f"Unknown spec id for --only: {args.only}")
+        for s in targets:
             render_png(s)
     if not (args.validate_only or args.verify_md or args.render):
         ap.print_help()
