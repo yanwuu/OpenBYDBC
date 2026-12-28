@@ -533,7 +533,7 @@ def test_platform_a_state_machine(Bus, MockActuators, LongControlState, VisualAl
   assert act.torqueOutputCan == 0
 
 
-def _make_bc_parsers(Bus, *, is_seal=False, speed_raw=500, eps_prepared=1, eps_state=2, brake_pct=0.0, gas_pct=0.0, steer_angle=0.0):
+def _make_bc_parsers(Bus, *, is_seal=False, speed_raw=500, eps_prepared=1, eps_state=2, brake_pct=0.0, gas_pct=0.0, steer_angle=0.0, steer_rate=0.0, btn_cancel=0, btn_updown=0):
   from collections import defaultdict
   def _d(base):
     return defaultdict(int, base)
@@ -543,12 +543,12 @@ def _make_bc_parsers(Bus, *, is_seal=False, speed_raw=500, eps_prepared=1, eps_s
     "YAW_RATE": _d({"YawRate": 0.0, "YawRateOffset": 0.0}),
     "DRIVE_STATE": _d({"Gear": 4}),
     "STALKS": _d({"HeadLight": 0, "LeftIndicator": 0, "RightIndicator": 0}),
-    "EPS": _d({"SteeringAngle": steer_angle, "SteeringAngleRate": 0.0}),
+    "EPS": _d({"SteeringAngle": steer_angle, "SteeringAngleRate": steer_rate}),
     "EPB": _d({"EPB_ActiveFlag": 0}),
     "PEDAL": _d({"BrakePedal": brake_pct, "AcceleratorPedal": gas_pct}),
     "BELT": _d({"SeatBeat": 2}),
     "BCM": _d({"FrontLeftDoor": 0, "FrontRightDoor": 0, "RearLeftDoor": 0, "RearRightDoor": 0}),
-    "PCM_BUTTONS": _d({"BTN_TOGGLE_ACC_OnOff": 1, "BTN_AccCancel": 0, "BTN_AccDistanceIncrease": 0, "BTN_AccDistanceDecrease": 0}),
+    "PCM_BUTTONS": _d({"BTN_TOGGLE_ACC_OnOff": 1, "BTN_AccCancel": btn_cancel, "BTN_AccUpDown_Cmd": btn_updown, "BTN_AccDistanceIncrease": 0, "BTN_AccDistanceDecrease": 0}),
     "ACC_EPS_STATE": _d({"LKAS_Prepared": eps_prepared, "CruiseActivated": 1, "SteerDriverTorque": 0.0, "MainTorque": 0.0, "SteerWarning": 0, "Counter": 0, "TorqueFailed": 0}),
     "ACC_EPS_STATE_SEAL": _d({"EPS_State": eps_state, "SteerDriverTorque": 0.0, "MainTorque": 0.0, "SteerWarning": 0, "Counter": 0, "TorqueFailed": 0}),
   }
@@ -589,10 +589,39 @@ def test_platform_b_state_machine(Bus, MockActuators, LongControlState, VisualAl
   nonzero = [t for t in torques if t > 0]
   assert nonzero[0] <= 6, f"Platform B soft-start jumped to {nonzero[0]} > 6"
 
-  # 4. Disengage triggers lat_safeoff smooth ramp-down to 0
+  # 4. Disengage tracks lat_safeoff smooth ramp-down to 0
   for _ in range(20):
     act, _ = _call_cc_update(cc, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=False, torque=0.0), cs, 0)
   assert act.torqueOutputCan == 0 and cc.lat_safeoff == 0
+
+  # 5. Button mapping check: BTN_AccCancel vs BTN_AccUpDown_Cmd (0=none, 1=decelCruise, 3=accelCruise)
+  ButtonType = sys.modules["opendbc.car.structs"].CarState.ButtonEvent.Type
+  out_cancel = _call_cs_update(cs, _make_bc_parsers(Bus, btn_cancel=1, btn_updown=0))
+  cancel_types = [e.type for e in out_cancel.buttonEvents]
+  assert cancel_types == [ButtonType.cancel], f"Expected only cancel button event, got {cancel_types}"
+  out_decel = _call_cs_update(cs, _make_bc_parsers(Bus, btn_cancel=0, btn_updown=1))
+  decel_types = [e.type for e in out_decel.buttonEvents]
+  assert decel_types == [ButtonType.decelCruise], f"Expected decelCruise button event, got {decel_types}"
+  out_accel = _call_cs_update(cs, _make_bc_parsers(Bus, btn_cancel=0, btn_updown=3))
+  accel_types = [e.type for e in out_accel.buttonEvents]
+  assert accel_types == [ButtonType.accelCruise], f"Expected accelCruise button event, got {accel_types}"
+
+  # 6. Steering speed limiter regression: interpolate on vEgo (not aEgo) and use abs(steer_desire) for right turns
+  prev_lim_flag = carcontroller.CarControllerParams.USE_STEERING_SPEED_LIMITER
+  try:
+    carcontroller.CarControllerParams.USE_STEERING_SPEED_LIMITER = True
+    cc_lim = _init_cc(carcontroller.CarController, {Bus.pt: "byd_generic_pt"}, CP)
+    cc_lim.lkas_active = 1.0
+    cc_lim.steer_softstart_limit = 300
+    cs.out = _call_cs_update(cs, _make_bc_parsers(Bus, speed_raw=1250, eps_prepared=1, steer_rate=165.0))
+    cs.out.aEgo = 0.0
+    cc_lim.frame = 2
+    act_right, _ = _call_cc_update(cc_lim, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=True, torque=-0.8), cs, 0)
+    assert cc_lim.steerRateLimActive is True, "Speed limiter must interpolate on vEgo (~25 m/s -> ~154 deg/s < 165 deg/s), not aEgo (0)"
+    assert cc_lim.steerRateLim > 0.0, f"steerRateLim must stay positive via abs(steer_desire), got {cc_lim.steerRateLim}"
+    assert act_right.torqueOutputCan < 0, f"Right-turn torque must stay negative when speed-limited, got {act_right.torqueOutputCan}"
+  finally:
+    carcontroller.CarControllerParams.USE_STEERING_SPEED_LIMITER = prev_lim_flag
 
 
 def test_platform_c_state_machine(Bus, MockActuators, LongControlState, VisualAlert, carstate, carcontroller):
