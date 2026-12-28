@@ -11,3 +11,5 @@ __pycache__/
 # Local harness reference schematics, third-party screenshots, and old drafts
 harness/reference/
 harness/archive/
+harness/群友固件/
+docs/HARNESS_HANDOFF_*.md

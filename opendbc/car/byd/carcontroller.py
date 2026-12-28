@@ -115,8 +115,7 @@ class CarController(CarControllerBase):
           steer_desire = CC.actuators.torque
 
           if CarControllerParams.USE_STEERING_SPEED_LIMITER:
-            # rate_limit = np.interp(CS.out.aEgo, [8.3, 27.8], [132, 64])
-            rate_limit = np.interp(CS.out.aEgo, [8.3, 27.8], [180, 150])
+            rate_limit = np.interp(CS.out.vEgo, [8.3, 27.8], [180, 150])
             delta_rate = CS.steeringRateDegAbs - rate_limit
 
             if delta_rate < 0:
@@ -130,7 +129,7 @@ class CarController(CarControllerBase):
               if self.steerRateLimActive:
                 self.steerRateLim -= 0.005 * delta_rate
               else:
-                self.steerRateLim = steer_desire
+                self.steerRateLim = abs(steer_desire)
                 self.steerRateLimActive = True
               if self.steerRateLim < 0:
                 self.steerRateLim = 0

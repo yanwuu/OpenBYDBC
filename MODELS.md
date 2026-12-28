@@ -6,7 +6,7 @@
 
 | 车型标识 (`CAR`) | 协议平台 | 参考 DBC | 指纹 / 匹配方式 | 当前状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| `BYD_QIN_PLUS_DMI_21`（含驱逐舰 05 同平台） | A (`0xEA/0xEB`) | `byd_qzj05.dbc` | 实车基线配置 | 已实车测试（12-21 基线） |
+| `BYD_QIN_PLUS_DMI_21`（含驱逐舰 05 同平台） | A (`0xEA/0xEB`) | `byd_qzj05.dbc` | 101 / 95 msgs | 已实车测试（12-21 基线） |
 
 ## B 平台（`0x316` 力矩 + `0x318` 回传 + `0x32E` 纵向，共 10 款）
 
@@ -17,7 +17,7 @@
 | `BYD_TANG_DM` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 192 msgs | 实验代码（未实车验证） |
 | `BYD_TANG_DMI` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 174 msgs | 实验代码（未实车验证） |
 | `BYD_TANG_DMP` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 183 msgs | 实验代码（未实车验证） |
-| `BYD_SONG_PLUS_DMI_21` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 103 / 105 msgs | 实验代码（未实车验证） |
+| `BYD_SONG_PLUS_DMI_21` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 103 / 105 / 109 msgs | 实验代码（未实车验证） |
 | `BYD_SONG_PLUS_DMI_22` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 205 msgs | 实验代码（未实车验证） |
 | `BYD_SONG_PLUS_DMI_23` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 204 msgs | 实验代码（未实车验证） |
 | `BYD_SONG_PRO_DMI` | B (`0x316/0x318`) | `byd_generic_pt.dbc` | 101 msgs | 实验代码（未实车验证） |

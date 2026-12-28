@@ -64,10 +64,11 @@ def check_fingerprints_structure():
             fp_map[cname] = fp_list
 
   print(f"[test_fingerprints.py] Found {len(fp_map)} cars in FINGERPRINTS.")
-  # Check exact duplicate CAN fingerprints across different car entries
+  # Check empty fingerprint lists & exact duplicate CAN fingerprints across different car entries
   seen_fp_sigs = {}
   for cname, fps in fp_map.items():
     if not fps:
+      errors.append(f"Empty fingerprint list for {cname} (silent fingerprint loss is forbidden)")
       continue
     sig = tuple(tuple(sorted(s)) for s in fps)
     if sig in seen_fp_sigs:
