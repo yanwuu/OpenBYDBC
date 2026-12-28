@@ -1365,7 +1365,9 @@ def render_html(spec: dict) -> str:
     border-radius: 99px;
     padding: 2px 9px;
   }}
-  .source {{ font-size: 10px; color: #475569; }}
+  .header-right {{ text-align: right; line-height: 1.35; flex-shrink: 0; }}
+  .repo-url {{ font-size: 10.5px; font-weight: 700; color: #1d4ed8; }}
+  .source {{ font-size: 9.8px; color: #475569; }}
   .main {{
     display: flex;
     gap: 14px;
@@ -1469,7 +1471,10 @@ def render_html(spec: dict) -> str:
       <div class="title">{html.escape(spec["title"])}</div>
       {badges_html}
     </div>
-    <div class="source">{html.escape(spec["source_note"])}</div>
+    <div class="header-right">
+      <div class="repo-url">开源仓库：https://github.com/yanwuu/OpenBYDBC</div>
+      <div class="source">{html.escape(spec["source_note"])}</div>
+    </div>
   </div>
   <div class="main">
     <div class="left-col">{build_svg(spec)}</div>
