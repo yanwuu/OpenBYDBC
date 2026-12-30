@@ -20,6 +20,10 @@ import sys
 
 GEN_DIR = os.path.dirname(os.path.abspath(__file__))
 DBC_DIR = os.path.abspath(os.path.join(GEN_DIR, "../.."))
+if GEN_DIR not in sys.path:
+  sys.path.insert(0, GEN_DIR)
+
+import byd_radar_fd
 
 TARGETS = (
   (
@@ -99,6 +103,21 @@ def main() -> int:
       with open(out_path, "w", encoding="utf-8") as f:
         f.write(rendered)
       print(f"Generated opendbc/dbc/{out_name} from {len(fragments)} modular fragments.")
+
+  for out_name, rendered in byd_radar_fd.generate().items():
+    out_path = os.path.join(DBC_DIR, out_name)
+    if check_only:
+      with open(out_path, "r", encoding="utf-8") as f:
+        current = f.read()
+      if current != rendered:
+        print(f"FAIL: opendbc/dbc/{out_name} is out of sync with byd_radar_fd.py.")
+        failed = True
+      else:
+        print(f"PASS: opendbc/dbc/{out_name} matches byd_radar_fd.py byte-for-byte.")
+    else:
+      with open(out_path, "w", encoding="utf-8") as f:
+        f.write(rendered)
+      print(f"Generated opendbc/dbc/{out_name} from byd_radar_fd.py.")
 
   return 1 if failed else 0
 

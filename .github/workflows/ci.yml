@@ -39,3 +39,5 @@ jobs:
         run: python3 tests/test_controller_state_machine.py
       - name: Verify modular DBC generator reproducibility (byd_generic_pt & byd_qzj05)
         run: python3 opendbc/dbc/generator/byd/generate.py --check
+      - name: Seal 6 CAN-FD radar filter unit tests
+        run: python3 tests/test_radar_canfd.py
