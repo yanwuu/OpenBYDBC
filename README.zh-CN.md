@@ -16,7 +16,7 @@
 
 开源这个仓库的目的很简单：**希望能让更多人更低门槛地研究和实现比亚迪车型控车**，把分散在不同分支、不同车型里的 CAN 报文、安全校验、控车逻辑与线束接线图梳理成清晰可读、可交叉验证的明文结构，方便大家继续验证与共建。
 
-本项目并非凭空创造，而是**站在巨人的肩膀上**整理而成——衷心感谢 comma.ai（`openpilot` / `opendbc` / `panda`）以及所有比亚迪开源社区前辈和贡献者在逆向协议、DBC 维护、指纹采集与实车适配上的长期积累。
+本项目并非凭空创造，而是**站在巨人的肩膀上**整理而成——衷心感谢 comma.ai（`openpilot` / `opendbc` / `panda`）、Kommu AI（[`kommuai/opendbc`](https://github.com/kommuai/opendbc) 与 [`kommuai/bukapilot`](https://github.com/kommuai/bukapilot)，MIT 协议；参考了其 BYD CAN-FD 毫米波雷达逆向经验、角度控安全边界思路及新款比亚迪平台资料，详见 [docs/KOMMU_REFERENCE_BACKLOG.md](docs/KOMMU_REFERENCE_BACKLOG.md)）以及所有比亚迪开源社区前辈和贡献者在逆向协议、DBC 维护、指纹采集与实车适配上的长期积累。
 
 ---
 
@@ -154,7 +154,8 @@
 ## 七、目录结构与离线自检
 
 - `opendbc/car/byd/`：A/B/C 三平台控车逻辑与 17 款去重唯一车型配置
-- `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份雷达 DBC（`byd_tangdm_radar.dbc`）及模块化生成器 `opendbc/dbc/generator/byd/`
+- `opendbc/dbc/`：3 份主协议族 DBC（`byd_qzj05.dbc`、`byd_generic_pt.dbc`、官方 `byd_atto3.dbc`）+ 1 份老款雷达 DBC（`byd_tangdm_radar.dbc`）+ 2 份 CAN-FD 雷达 DBC（`byd_radar_fd.dbc`、`byd_radar_seal6_fd.dbc`，由 `opendbc/dbc/generator/byd/byd_radar_fd.py` 生成）及模块化生成器 `opendbc/dbc/generator/byd/`
+- `docs/KOMMU_REFERENCE_BACKLOG.md`：相对 `kommuai/opendbc` 的交叉参考清单、待实车核验项与安全红线说明
 - `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`：Panda 安全层与真实 C 编译单元测试
 - `harness/`：硬件无损线束制作指南、`3200×1860` 高清接线图、开发规范与单源校验渲染脚本
 - `tests/` & `.github/workflows/ci.yml`：9 项离线与 CI 自动校验（仅代表离线仿真通过，**不代表实车可用**）
@@ -171,6 +172,7 @@ python3 tests/test_cross_verify.py
 python3 tests/test_e2e_closed_loop.py
 python3 tests/test_controller_state_machine.py
 python3 opendbc/dbc/generator/byd/generate.py --check
+python3 tests/test_radar_canfd.py
 python3 harness/scripts/generate_harness_diagrams.py --validate-only --verify-md
 ```
 

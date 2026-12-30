@@ -16,7 +16,7 @@ Experimental BYD vehicle port, DBC library, Panda safety layer, and non-destruct
 
 The goal of OpenBYDBC is simple: **lower the barrier to studying and implementing openpilot control on BYD vehicles** by organizing scattered CAN definitions, safety checks, control logic, and wiring guides into one readable, verifiable repository.
 
-This project stands on the shoulders of giants. Sincere thanks to comma.ai (`openpilot` / `opendbc` / `panda`) and all BYD open-source community contributors for their long-term work on protocol reverse engineering, DBC maintenance, fingerprinting, and vehicle integration.
+This project stands on the shoulders of giants. Sincere thanks to comma.ai (`openpilot` / `opendbc` / `panda`), Kommu AI ([`kommuai/opendbc`](https://github.com/kommuai/opendbc) and [`kommuai/bukapilot`](https://github.com/kommuai/bukapilot), MIT License — referenced for BYD CAN-FD radar reverse engineering, angle-control safety lessons, and newer BYD platform references, see [docs/KOMMU_REFERENCE_BACKLOG.md](docs/KOMMU_REFERENCE_BACKLOG.md)), and all BYD open-source community contributors for their long-term work on protocol reverse engineering, DBC maintenance, fingerprinting, and vehicle integration.
 
 ---
 
@@ -154,7 +154,8 @@ Wiring guides (in Chinese), official Molex `CON2` 26-pin + `CON1` 5-pin mappings
 ## 7. Repository Layout & Offline Self-Checks
 
 - `opendbc/car/byd/`: A/B/C platform control logic and 17 unique vehicle configs
-- `opendbc/dbc/`: 3 main DBC families (`byd_qzj05.dbc`, `byd_generic_pt.dbc`, official `byd_atto3.dbc`), 1 radar DBC (`byd_tangdm_radar.dbc`), and modular generator (`opendbc/dbc/generator/byd/`)
+- `opendbc/dbc/`: 3 main DBC families (`byd_qzj05.dbc`, `byd_generic_pt.dbc`, official `byd_atto3.dbc`), 1 legacy radar DBC (`byd_tangdm_radar.dbc`), 2 generated CAN-FD radar DBCs (`byd_radar_fd.dbc`, `byd_radar_seal6_fd.dbc` via `opendbc/dbc/generator/byd/byd_radar_fd.py`), and modular generator (`opendbc/dbc/generator/byd/`)
+- `docs/KOMMU_REFERENCE_BACKLOG.md`: Cross-reference backlog and safety red-line notes against `kommuai/opendbc`
 - `opendbc/safety/modes/byd.h` & `opendbc/safety/tests/`: Panda safety layer and compiled C unit tests
 - `harness/`: Wiring guides, `3200×1860` diagrams, development spec, and single-source validator/renderer script
 - `tests/` & `.github/workflows/ci.yml`: 9 automated offline/CI checks (offline pass **does not** mean road-ready)
@@ -171,6 +172,7 @@ python3 tests/test_cross_verify.py
 python3 tests/test_e2e_closed_loop.py
 python3 tests/test_controller_state_machine.py
 python3 opendbc/dbc/generator/byd/generate.py --check
+python3 tests/test_radar_canfd.py
 python3 harness/scripts/generate_harness_diagrams.py --validate-only --verify-md
 ```
 
