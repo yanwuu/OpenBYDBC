@@ -236,11 +236,11 @@ def test_platform_c_closed_loop(bydcan, lib):
   lib.sim_rx(2, 0x32D, bytes([0, 0, 1 << 4, 0, 0, 0, 0, 0]), 8)
   assert lib.sim_get_controls_allowed() == 1
 
-  # Feed 0x1FC feedback into C byd_rx_hook and verify angle_meas * 10
-  for deg in (-120.5, -15.0, 0.0, 33.4, 240.0):
+  # Feed 0x1FC feedback into C byd_rx_hook and verify native 0.1 deg/LSB angle_meas
+  for deg in (-120.5, -15.0, 0.0, 33.4, 240.0, 390.0):
     _, dat_1fc, _ = packer.make_can_msg("ACC_EPS_STATE_SEAL", 0, {"EPS_State": 2, "SteerAngle": deg})
     lib.sim_rx(0, 0x1FC, dat_1fc, 8)
-    assert lib.sim_get_angle_meas() == int(round(deg * 100))
+    assert lib.sim_get_angle_meas() == int(round(deg * 10))
 
     # Pack 0x1E2 via real bydcan.create_angle_control -> C byd_tx_hook -> unpack
     dummy_cam = {k: 0 for k in packer.by_id[0x1E2]["sigs"]}
@@ -249,6 +249,11 @@ def test_platform_c_closed_loop(bydcan, lib):
     assert lib.sim_tx(bus, addr, dat_1e2, 8), f"Platform C 0x1E2 rejected for angle={deg}"
     decoded = unpack_signal(dat_1e2, packer.by_id[0x1E2]["sigs"]["SteerAngleCmd"])
     assert abs(decoded - deg) <= 0.11
+
+  # Over-limit angle (400.0 deg > 390.0 deg safety cap) must be rejected by compiled C byd.h
+  dummy_cam = {k: 0 for k in packer.by_id[0x1E2]["sigs"]}
+  addr, dat_over, bus = bydcan.create_angle_control(packer, None, dummy_cam, 400.0, 3.0, True, False, counter=5)
+  assert not lib.sim_tx(bus, addr, dat_over, 8), "Platform C 0x1E2 failed to reject over-limit angle 400.0 deg"
 
 
 def main():

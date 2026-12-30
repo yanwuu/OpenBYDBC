@@ -95,6 +95,7 @@ static void byd_rx_hook(const CANPacket_t *to_push) {
     } else if (addr == BYD_CANADDR_CARSPEED) {
       int speed_raw = ((BYD_GET_BYTE(to_push, 1) & 0x0FU) << 8) | BYD_GET_BYTE(to_push, 0);
       safety.vehicle_moving = (speed_raw != 0);
+      UPDATE_VEHICLE_SPEED((float)speed_raw * 0.0719088f / 3.6f);
     } else if (addr == BYD_CANADDR_STEERING_TORQUE_ALT) {
       byd_eps_cruiseactivated = GET_BIT(to_push, 1U);
       int torque_driver_meas = ((BYD_GET_BYTE(to_push, 2) & 0x0FU) << 8) | BYD_GET_BYTE(to_push, 1);
@@ -107,10 +108,10 @@ static void byd_rx_hook(const CANPacket_t *to_push) {
       torque_motor = to_signed(torque_motor, 12);
       update_sample(&safety.torque_meas, torque_motor);
     } else if (addr == BYD_CANADDR_ACC_EPS_STATE_SEAL) {
-      // 0x1FC (C-platform angle: Seal/QinL/Tengshi): SteerAngle is 16-bit signed (0.1 deg) at byte2..3
+      // 0x1FC (C-platform angle: Seal/QinL/Tengshi): SteerAngle is 16-bit signed (0.1 deg/LSB) at byte2..3
       byd_eps_cruiseactivated = (BYD_GET_BYTE(to_push, 0) & 0x3U) == 2U;
       int angle_meas_new = (BYD_GET_BYTE(to_push, 3) << 8) | BYD_GET_BYTE(to_push, 2);
-      angle_meas_new = to_signed(angle_meas_new, 16) * 10;
+      angle_meas_new = to_signed(angle_meas_new, 16);
       update_sample(&safety.angle_meas, angle_meas_new);
     } else if (addr == BYD_CANADDR_PCM_BUTTONS) {
       safety.mads_button_press = GET_BIT(to_push, 6U) ? MADS_BUTTON_PRESSED : MADS_BUTTON_NOT_PRESSED;
@@ -156,8 +157,8 @@ static bool byd_tx_hook(const CANPacket_t *to_send) {
   };
 
   const AngleSteeringLimits BYD_SEAL_STEERING_LIMITS = {
-    .max_angle = 1000,
-    .angle_deg_to_can = 100,
+    .max_angle = 3900,
+    .angle_deg_to_can = 10.0f,
     .angle_rate_up_lookup = {
       {0., 5., 15.},
       {5., .8, .15}
@@ -175,9 +176,9 @@ static bool byd_tx_hook(const CANPacket_t *to_send) {
 
     if (byd_platform == SEAL) {
       if (addr == BYD_CANADDR_ACC_MPC_STATE_SEAL) {
-        // 0x1E2: SteerAngleCmd is 16-bit signed (0.1 deg) at byte3..4; LKAS_Active is bit 21
+        // 0x1E2: SteerAngleCmd is 16-bit signed (0.1 deg/LSB) at byte3..4; LKAS_Active is bit 21
         int desired_angle = (BYD_GET_BYTE(to_send, 4) << 8U) | BYD_GET_BYTE(to_send, 3);
-        desired_angle = to_signed(desired_angle, 16) * 10;
+        desired_angle = to_signed(desired_angle, 16);
         bool steer_req = GET_BIT(to_send, 21U) || byd_eps_cruiseactivated;
 
         if (steer_angle_cmd_checks(desired_angle, steer_req, BYD_SEAL_STEERING_LIMITS)) {

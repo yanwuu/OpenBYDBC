@@ -43,11 +43,19 @@ class AngleControllerParams:
   """C-platform (0x1E2 / 0x1FC) angle steering limits aligned with safety/modes/byd.h."""
   STEER_STEP = 2  # 50Hz
   ACC_STEP = 2    # 50Hz
-  STEER_ANGLE_MAX = 640.0
+  STEER_ANGLE_MAX = 390.0
   STEER_ANGLE_RATE_UP_BP = [0.0, 5.0, 15.0]    # m/s
   STEER_ANGLE_RATE_UP_V = [5.0, 0.8, 0.15]     # deg/frame @ 50Hz
   STEER_ANGLE_RATE_DOWN_BP = [0.0, 5.0, 15.0]  # m/s
   STEER_ANGLE_RATE_DOWN_V = [5.0, 3.5, 0.4]    # deg/frame @ 50Hz
+  STEER_LOWPASS_HZ = 2.0
+  STEER_DT = 0.02
+  MAX_STEER_ANGLE_OFFSET_DEG = 10.0
+  # Raw counts on ACC_EPS_STATE_SEAL.SteerDriverTorque (250/40 ~= 25/4 Nm at 0.1 Nm/LSB)
+  DRIVER_OVERRIDE_ENTER_TORQUE = 250.0
+  DRIVER_OVERRIDE_EXIT_TORQUE = 40.0
+  DRIVER_OVERRIDE_ENTER_FRAMES = 5   # 50ms @ 100Hz
+  DRIVER_OVERRIDE_EXIT_FRAMES = 20   # 200ms @ 100Hz
   MAX_TORQUE_NM = 3.0
   ACCEL_MAX = 2.0
   ACCEL_MIN = -3.5

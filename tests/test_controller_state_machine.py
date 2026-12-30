@@ -249,11 +249,18 @@ def _install_opendbc_stubs():
   class AngleControllerParams:
     STEER_STEP = 2
     ACC_STEP = 2
-    STEER_ANGLE_MAX = 640.0
+    STEER_ANGLE_MAX = 390.0
     STEER_ANGLE_RATE_UP_BP = [0.0, 5.0, 15.0]
     STEER_ANGLE_RATE_UP_V = [5.0, 0.8, 0.15]
     STEER_ANGLE_RATE_DOWN_BP = [0.0, 5.0, 15.0]
     STEER_ANGLE_RATE_DOWN_V = [5.0, 3.5, 0.4]
+    STEER_LOWPASS_HZ = 2.0
+    STEER_DT = 0.02
+    MAX_STEER_ANGLE_OFFSET_DEG = 10.0
+    DRIVER_OVERRIDE_ENTER_TORQUE = 250.0
+    DRIVER_OVERRIDE_EXIT_TORQUE = 40.0
+    DRIVER_OVERRIDE_ENTER_FRAMES = 5
+    DRIVER_OVERRIDE_EXIT_FRAMES = 20
     MAX_TORQUE_NM = 3.0
     ACCEL_MAX = 2.0
     ACCEL_MIN = -3.5
@@ -646,6 +653,58 @@ def test_platform_c_state_machine(Bus, MockActuators, LongControlState, VisualAl
   cc.frame = 4
   act_off, _ = _call_cc_update(cc, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=False, angle=50.0), cs, 0)
   assert abs(act_off.steeringAngleDeg - (-23.4)) < 1e-6, "Platform C disengage must track live steeringAngleDeg"
+
+  # 4. Rising-edge snap to live steeringAngleDeg + +/-10 deg measured-angle window + +/-390 deg max clamp
+  cc_win = _init_cc(carcontroller.CarController, {Bus.pt: "byd_generic_pt"}, CP)
+  cc_win.apply_angle_last = 120.0  # stale baseline
+  cs.out = _call_cs_update(cs, _make_bc_parsers(Bus, is_seal=True, eps_state=2, speed_raw=0, steer_angle=10.0))
+  cc_win.frame = 2
+  act_snap, _ = _call_cc_update(cc_win, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=True, angle=200.0), cs, 0)
+  assert 10.0 < act_snap.steeringAngleDeg <= 15.0, f"Rising edge must snap to 10.0 then slew <= 5.0 deg/frame, got {act_snap.steeringAngleDeg}"
+
+  # Verify window keeps command within meas_deg + 10.0 deg even after many low-speed steps
+  for step in range(1, 20):
+    cc_win.frame = 2 + step * 2
+    act_w, _ = _call_cc_update(cc_win, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=True, angle=200.0), cs, 0)
+  assert act_w.steeringAngleDeg <= 20.0 + 1e-6, f"Measured-angle window (+/-10 deg around 10.0) violated: {act_w.steeringAngleDeg}"
+
+  # Verify global +/-390.0 deg clamp
+  cc_max = _init_cc(carcontroller.CarController, {Bus.pt: "byd_generic_pt"}, CP)
+  cs.out = _call_cs_update(cs, _make_bc_parsers(Bus, is_seal=True, eps_state=2, speed_raw=0, steer_angle=388.0))
+  for step in range(1, 15):
+    cc_max.frame = step * 2
+    act_m, _ = _call_cc_update(cc_max, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=True, angle=450.0), cs, 0)
+  assert act_m.steeringAngleDeg <= 390.0 + 1e-6, f"Global 390.0 deg max clamp violated: {act_m.steeringAngleDeg}"
+
+  # 5. Opt-in BydFlags.ANGLE_DRIVER_OVERRIDE_RELEASE: enter (5 frames >=250), 100Hz zero-req TX, exit (20 frames <=40)
+  CP_ovr = types.SimpleNamespace(carFingerprint="BYD_SEAL_23", flags=2, minSteerSpeed=0.0, openpilotLongitudinalControl=False)
+  cc_ovr = _init_cc(carcontroller.CarController, {Bus.pt: "byd_generic_pt"}, CP_ovr)
+  cs.out = _call_cs_update(cs, _make_bc_parsers(Bus, is_seal=True, eps_state=2, speed_raw=0, steer_angle=5.0))
+  cs.out.steeringTorque = 300.0
+  for i in range(5):
+    cc_ovr.frame = i + 2
+    _call_cc_update(cc_ovr, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=True, angle=20.0), cs, 0)
+  assert cc_ovr.angle_driver_override is True, "Override must latch after 5 frames >= 250"
+
+  # Every single frame (odd and even = 100 Hz) must emit 0x1E2 with LKAS_Active=0 during override
+  cc_ovr.packer.history.clear()
+  tx_counts = []
+  for i in range(4):
+    cc_ovr.frame = 10 + i
+    _, sends = _call_cc_update(cc_ovr, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=True, angle=20.0), cs, 0)
+    tx_counts.append(len([s for s in sends if s[0] == "ACC_MPC_STATE_SEAL"]))
+  assert tx_counts == [1, 1, 1, 1], f"Expected 100 Hz 0x1E2 TX (1 msg per frame) during override, got {tx_counts}"
+  steer_msgs = [h for h in cc_ovr.packer.history if h[0] == "ACC_MPC_STATE_SEAL"]
+  assert all(m[1]["LKAS_Active"] == 0 for m in steer_msgs), "All override 0x1E2 frames must send LKAS_Active=0"
+
+  # Release after 20 frames <= 40 and reset baseline to live angle (12.5)
+  cs.out.steeringTorque = 20.0
+  cs.out.steeringAngleDeg = 12.5
+  for i in range(20):
+    cc_ovr.frame = 20 + i
+    _call_cc_update(cc_ovr, _make_cc_msg(MockActuators, LongControlState, VisualAlert, latActive=True, angle=20.0), cs, 0)
+  assert cc_ovr.angle_driver_override is False, "Override must release after 20 frames <= 40"
+  assert abs(cc_ovr.apply_angle_last - 12.5) < 1e-6, "Override release must reset apply_angle_last to live steeringAngleDeg"
 
 
 def main():

@@ -51,6 +51,7 @@ typedef struct {
   sample_t torque_driver;
   sample_t torque_meas;
   sample_t angle_meas;
+  sample_t vehicle_speed;
   MadsButtonState mads_button_press;
 } SafetyState;
 
@@ -71,6 +72,8 @@ static inline void update_sample(sample_t *sample, int sample_new) {
   sample->min = sample_new;
   sample->max = sample_new;
 }
+
+#define UPDATE_VEHICLE_SPEED(val) update_sample(&safety.vehicle_speed, (int)((val) * 1000.0f))
 
 static inline void pcm_cruise_check(bool cruise_engaged) {
   safety.controls_allowed = cruise_engaged;
@@ -120,8 +123,8 @@ static inline bool steer_angle_cmd_checks(int desired_angle, bool steer_req, con
   if (!safety.controls_allowed && steer_req) {
     violation = true;
   }
-  int max_angle_can = (int)(limits.max_angle * limits.angle_deg_to_can);
-  if ((desired_angle > max_angle_can) || (desired_angle < -max_angle_can)) {
+  // Upstream opendbc/safety/lateral.h compares desired_angle directly against limits.max_angle (CAN units).
+  if ((desired_angle > limits.max_angle) || (desired_angle < -limits.max_angle)) {
     violation = true;
   }
   return violation;

@@ -180,12 +180,19 @@ static void test_platform_c_seal(void) {
   assert(tx_whitelisted(cfg, 2, 0x1FC));
   assert(!tx_whitelisted(cfg, 0, 0x3B0));
 
-  // RX 0x1FC signed 16-bit SteerAngle (-12.5 deg -> raw -125 = 0xFF83 -> *10 = -1250)
+  // RX 0x121 vehicle speed updates safety.vehicle_speed (raw=1000 -> ~19.975 m/s -> 19974 mm/s)
+  uint8_t spd_121[8] = {0xE8, 0x03, 0, 0, 0, 0, 0, 0};
+  CANPacket_t p_spd = make_pkt(0, 0x121, spd_121);
+  byd_hooks.rx(&p_spd);
+  assert(safety.vehicle_moving);
+  assert(safety.vehicle_speed.values[0] > 19900 && safety.vehicle_speed.values[0] < 20100);
+
+  // RX 0x1FC signed 16-bit SteerAngle (-12.5 deg -> raw -125 = 0xFF83, native 0.1 deg/LSB)
   uint8_t eps_1fc[8] = {0x02, 0x00, 0x83, 0xFF, 0, 0, 0, 0};
   CANPacket_t p = make_pkt(0, 0x1FC, eps_1fc);
   byd_hooks.rx(&p);
   assert(byd_eps_cruiseactivated);
-  assert(safety.angle_meas.values[0] == -1250);
+  assert(safety.angle_meas.values[0] == -125);
 
   // TX 0x1E2 rejected when controls_allowed == false
   uint8_t ang_ok[8] = {0, 0, (1U << 5), 0xC8, 0x00, 0, 0, 0};  // +20.0 deg (raw 200), bit21=1
@@ -198,12 +205,20 @@ static void test_platform_c_seal(void) {
   byd_hooks.rx(&p);
   assert(safety.controls_allowed);
 
-  // TX 0x1E2 +20.0 deg allowed
+  // TX 0x1E2 +20.0 deg and +390.0 deg (raw 3900) allowed
   p = make_pkt(0, 0x1E2, ang_ok);
   assert(byd_hooks.tx(&p) == true);
 
-  // TX 0x1E2 exceeding max_angle (1200.0 deg -> raw 12000 -> *10 = 120000 > 100000) rejected
-  uint8_t ang_over[8] = {0, 0, (1U << 5), (uint8_t)(12000 & 0xFF), (uint8_t)((12000 >> 8) & 0xFF), 0, 0, 0};
+  uint8_t ang_max[8] = {0, 0, (1U << 5), (uint8_t)(3900 & 0xFF), (uint8_t)((3900 >> 8) & 0xFF), 0, 0, 0};
+  p = make_pkt(0, 0x1E2, ang_max);
+  assert(byd_hooks.tx(&p) == true);
+
+  // TX 0x1E2 exceeding max_angle (390.1 deg -> raw 3901 > 3900; 400.0 deg -> raw 4000 > 3900) rejected
+  uint8_t ang_over_1[8] = {0, 0, (1U << 5), (uint8_t)(3901 & 0xFF), (uint8_t)((3901 >> 8) & 0xFF), 0, 0, 0};
+  p = make_pkt(0, 0x1E2, ang_over_1);
+  assert(byd_hooks.tx(&p) == false);
+
+  uint8_t ang_over[8] = {0, 0, (1U << 5), (uint8_t)(4000 & 0xFF), (uint8_t)((4000 >> 8) & 0xFF), 0, 0, 0};
   p = make_pkt(0, 0x1E2, ang_over);
   assert(byd_hooks.tx(&p) == false);
 

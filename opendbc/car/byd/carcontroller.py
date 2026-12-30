@@ -7,7 +7,7 @@ from opendbc.car import Bus, structs
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.byd import bydcan
-from opendbc.car.byd.values import CarControllerParams, AngleControllerParams, QinControllerParams, PLATFORM_QIN_PLUS_DMI, PLATFORM_SEAL_ANGLE
+from opendbc.car.byd.values import CarControllerParams, AngleControllerParams, QinControllerParams, BydFlags, PLATFORM_QIN_PLUS_DMI, PLATFORM_SEAL_ANGLE
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 ButtonType = structs.CarState.ButtonEvent.Type
@@ -44,6 +44,10 @@ class CarController(CarControllerBase):
     self.qin_alt = CP.carFingerprint in PLATFORM_QIN_PLUS_DMI
     self.seal_angle = CP.carFingerprint in PLATFORM_SEAL_ANGLE
     self.apply_angle_last = 0.0
+    self.prev_angle_lat_active = False
+    self.angle_driver_override = False
+    self.angle_override_enter_frames = 0
+    self.angle_override_exit_frames = 0
     self.read_only = os.getenv("BYD_READ_ONLY", "0") in ("1", "true", "True")
     import openpilot.cereal.messaging as messaging
     self.sm = messaging.SubMaster(['radarState', 'modelV2', 'longitudinalPlan'])
@@ -305,13 +309,58 @@ class CarController(CarControllerBase):
     """Platform C (0x1E2 / 0x1FC) plaintext angle steering + clean pure-OP longitudinal."""
     can_sends = []
     actuators = CC.actuators
+    meas_deg = float(CS.out.steeringAngleDeg)
 
-    if (self.frame - self.last_steer_frame) >= AngleControllerParams.STEER_STEP:
+    # Opt-in driver-torque hard-release (BydFlags.ANGLE_DRIVER_OVERRIDE_RELEASE):
+    # drop 0x1E2 active bit at 100 Hz during override so EPS never sees an even-frame gap.
+    if bool(self.CP.flags & BydFlags.ANGLE_DRIVER_OVERRIDE_RELEASE):
+      driver_torque = abs(float(CS.out.steeringTorque))
+      if not CC.latActive:
+        self.angle_driver_override = False
+        self.angle_override_enter_frames = 0
+        self.angle_override_exit_frames = 0
+      elif self.angle_driver_override:
+        if driver_torque <= AngleControllerParams.DRIVER_OVERRIDE_EXIT_TORQUE:
+          self.angle_override_exit_frames += 1
+          if self.angle_override_exit_frames >= AngleControllerParams.DRIVER_OVERRIDE_EXIT_FRAMES:
+            self.angle_driver_override = False
+            self.angle_override_exit_frames = 0
+            self.angle_override_enter_frames = 0
+            self.apply_angle_last = meas_deg
+        else:
+          self.angle_override_exit_frames = 0
+      elif driver_torque >= AngleControllerParams.DRIVER_OVERRIDE_ENTER_TORQUE:
+        self.angle_override_enter_frames += 1
+        if self.angle_override_enter_frames >= AngleControllerParams.DRIVER_OVERRIDE_ENTER_FRAMES:
+          self.angle_driver_override = True
+          self.angle_override_enter_frames = 0
+          self.angle_override_exit_frames = 0
+      else:
+        self.angle_override_enter_frames = 0
+    else:
+      self.angle_driver_override = False
+      self.angle_override_enter_frames = 0
+      self.angle_override_exit_frames = 0
+
+    effective_lat_active = bool(CC.latActive and not self.angle_driver_override)
+    if effective_lat_active and not self.prev_angle_lat_active:
+      self.apply_angle_last = meas_deg
+    self.prev_angle_lat_active = effective_lat_active
+
+    steer_step_due = (self.frame - self.last_steer_frame) >= AngleControllerParams.STEER_STEP
+    send_steer = steer_step_due or self.angle_driver_override
+    if send_steer:
       v_ego = float(CS.out.vEgo)
       rate_up = float(np.interp(v_ego, AngleControllerParams.STEER_ANGLE_RATE_UP_BP, AngleControllerParams.STEER_ANGLE_RATE_UP_V))
       rate_dn = float(np.interp(v_ego, AngleControllerParams.STEER_ANGLE_RATE_DOWN_BP, AngleControllerParams.STEER_ANGLE_RATE_DOWN_V))
-      if CC.latActive:
-        target_angle = float(np.clip(actuators.steeringAngleDeg, -AngleControllerParams.STEER_ANGLE_MAX, AngleControllerParams.STEER_ANGLE_MAX))
+      if effective_lat_active:
+        # 2 Hz 1st-order low-pass anchored to apply_angle_last + +/-10 deg measured-angle window
+        rc = 1.0 / (2.0 * math.pi * AngleControllerParams.STEER_LOWPASS_HZ)
+        alpha = AngleControllerParams.STEER_DT / (rc + AngleControllerParams.STEER_DT)
+        after_lowpass = self.apply_angle_last + alpha * (float(actuators.steeringAngleDeg) - self.apply_angle_last)
+        offset_cap = AngleControllerParams.MAX_STEER_ANGLE_OFFSET_DEG
+        windowed = float(np.clip(after_lowpass, meas_deg - offset_cap, meas_deg + offset_cap))
+        target_angle = float(np.clip(windowed, -AngleControllerParams.STEER_ANGLE_MAX, AngleControllerParams.STEER_ANGLE_MAX))
         delta = target_angle - self.apply_angle_last
         if abs(target_angle) >= abs(self.apply_angle_last):
           step = float(np.clip(delta, -rate_up, rate_up))
@@ -319,21 +368,22 @@ class CarController(CarControllerBase):
           step = float(np.clip(delta, -rate_dn, rate_dn))
         self.apply_angle_last += step
       else:
-        self.apply_angle_last = float(CS.out.steeringAngleDeg)
+        self.apply_angle_last = meas_deg
 
       self.mpc_lkas_counter = (self.mpc_lkas_counter + 1) & 0xF
-      self.eps_fake318_counter = (self.eps_fake318_counter + 1) & 0xF
       self.last_steer_frame = self.frame
 
       can_sends.append(bydcan.create_angle_control(
         self.packer, self.CP, getattr(CS, "cam_lkas_seal", None) or {},
         self.apply_angle_last, AngleControllerParams.MAX_TORQUE_NM,
-        CC.latActive, bool(CC.enabled and not CC.latActive), self.mpc_lkas_counter,
+        effective_lat_active, bool(CC.enabled and not effective_lat_active), self.mpc_lkas_counter,
       ))
-      can_sends.append(bydcan.create_fake_1fc(
-        self.packer, self.CP, getattr(CS, "esc_eps_seal", None) or {},
-        0, bool(CC.enabled and not CC.latActive), CC.latActive, CC.enabled, self.eps_fake318_counter,
-      ))
+      if steer_step_due:
+        self.eps_fake318_counter = (self.eps_fake318_counter + 1) & 0xF
+        can_sends.append(bydcan.create_fake_1fc(
+          self.packer, self.CP, getattr(CS, "esc_eps_seal", None) or {},
+          0, bool(CC.enabled and not effective_lat_active), effective_lat_active, CC.enabled, self.eps_fake318_counter,
+        ))
 
     if self.CP.openpilotLongitudinalControl and (self.frame + 1 - self.last_acc_frame) >= AngleControllerParams.ACC_STEP:
       apply_accel = float(np.clip(actuators.accel, AngleControllerParams.ACCEL_MIN, AngleControllerParams.ACCEL_MAX)) if CC.longActive else 0.0

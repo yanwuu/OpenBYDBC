@@ -135,6 +135,24 @@ def layer1_dbc_vs_safety():
   if (sig_316["start"], sig_316["len"], sig_316["endian"], sig_316["signed"]) != (16, 11, 1, True):
     errors.append(f"0x316 LKAS_Output mismatch vs byd.h: {sig_316}")
 
+  # 6. Verify C-platform BYD_SEAL_STEERING_LIMITS uses native 0.1 deg/LSB (max_angle=3900, angle_deg_to_can=10.0f)
+  with open(BYD_H, encoding="utf-8", errors="ignore") as f:
+    htxt = f.read()
+  m_lim = re.search(r"BYD_SEAL_STEERING_LIMITS\s*=\s*\{(.*?)\};", htxt, re.S)
+  if not m_lim:
+    errors.append("Missing BYD_SEAL_STEERING_LIMITS in byd.h")
+  else:
+    blk = m_lim.group(1)
+    m_max = re.search(r"\.max_angle\s*=\s*(\d+)", blk)
+    m_scale = re.search(r"\.angle_deg_to_can\s*=\s*([0-9.]+)f?", blk)
+    if not m_max or not m_scale or int(m_max.group(1)) != 3900 or abs(float(m_scale.group(1)) - 10.0) > 1e-6:
+      errors.append(f"BYD_SEAL_STEERING_LIMITS scaling mismatch in byd.h: {blk.strip()}")
+    with open(os.path.join(BYD_DIR, "values.py"), encoding="utf-8", errors="ignore") as f:
+      vtxt = f.read()
+    m_val = re.search(r"class\s+AngleControllerParams\b.*?STEER_ANGLE_MAX\s*=\s*([0-9.]+)", vtxt, re.S)
+    if not m_val or float(m_val.group(1)) > int(m_max.group(1)) / float(m_scale.group(1)) + 1e-6:
+      errors.append("AngleControllerParams.STEER_ANGLE_MAX exceeds byd.h BYD_SEAL_STEERING_LIMITS")
+
   return errors
 
 
@@ -159,19 +177,19 @@ def layer2_roundtrip_sim():
     if byd_h_val != trq:
       errors.append(f"0x318 roundtrip mismatch: expected {trq}, byd.h got {byd_h_val}")
 
-  # 3. Platform C 0x1E2 SteerAngleCmd & 0x1FC SteerAngle pack -> byd.h extract (*10 for angle_deg_to_can=100)
-  for deg in (-360.5, -12.3, 0.0, 45.7, 640.0):
+  # 3. Platform C 0x1E2 SteerAngleCmd & 0x1FC SteerAngle pack -> byd.h extract (native 0.1 deg/LSB)
+  for deg in (-390.0, -360.5, -12.3, 0.0, 45.7, 390.0):
     raw = int(round(deg / 0.1))
     buf_1e2 = bytearray(8)
     pack_intel(buf_1e2, 24, 16, raw)
-    byd_h_1e2 = to_signed((buf_1e2[4] << 8) | buf_1e2[3], 16) * 10
-    if byd_h_1e2 != raw * 10:
+    byd_h_1e2 = to_signed((buf_1e2[4] << 8) | buf_1e2[3], 16)
+    if byd_h_1e2 != raw:
       errors.append(f"0x1E2 angle roundtrip mismatch at {deg} deg: got {byd_h_1e2}")
 
     buf_1fc = bytearray(8)
     pack_intel(buf_1fc, 16, 16, raw)
-    byd_h_1fc = to_signed((buf_1fc[3] << 8) | buf_1fc[2], 16) * 10
-    if byd_h_1fc != raw * 10:
+    byd_h_1fc = to_signed((buf_1fc[3] << 8) | buf_1fc[2], 16)
+    if byd_h_1fc != raw:
       errors.append(f"0x1FC angle roundtrip mismatch at {deg} deg: got {byd_h_1fc}")
 
   # 4. Platform A 0xEB Qin torque packet -> byd.h extract & malformed check
